@@ -1,8 +1,17 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { API_BASE_URL } from '../../../tokens/api-base-url.token';
+import { Observable } from 'rxjs';
+import { CreateAccountPayload, CreateAccountResponse } from '../../models/auth.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  CreateAccount() {}
+  private http = inject(HttpClient);
+  private apiUrl = inject(API_BASE_URL)
+
+  createAccount(payload: CreateAccountPayload):Observable<CreateAccountResponse> {
+    return this.http.post<CreateAccountResponse>(`${this.apiUrl}/auth/create-account`, payload)
+  }
 }
