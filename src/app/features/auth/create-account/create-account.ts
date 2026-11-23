@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  HostListener,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   FormField,
   FormRoot,
@@ -10,26 +21,23 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import type {
+  CreateAccountErrorResponse,
+  CreateAccountModel,
+  CreateAccountPayload,
+  PasswordRequirement,
+} from '../../../core/models/auth.model';
+import { COUNTRIES, type CountryOption } from '../../../../data/telecode';
 import { AuthShell } from '../auth-shell/auth-shell';
-
-interface CreateAccountModel {
-  firstName: string;
-  lastName: string;
-  phoneNumber: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-}
-
-interface PasswordRequirement {
-  label: string;
-  met: boolean;
-}
+import { AuthService } from '../../../core/services/auth/auth';
+import { lastValueFrom } from 'rxjs';
 
 const registerSchema = schema<CreateAccountModel>((path) => {
   required(path.firstName, { message: 'First name is required.' });
   required(path.lastName, { message: 'Last name is required.' });
+  required(path.countryIso2, { message: 'Country code is required.' });
   required(path.phoneNumber, { message: 'Phone number is required.' });
   minLength(path.phoneNumber, 9, { message: 'Phone number must be at least 9 characters.' });
   maxLength(path.phoneNumber, 10, { message: 'Phone number cannot exceed 10 characters.' });
@@ -104,25 +112,98 @@ const registerSchema = schema<CreateAccountModel>((path) => {
   imports: [RouterLink, AuthShell, FormField, FormRoot],
   templateUrl: './create-account.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CreateAccount {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  constructor() {
+    afterNextRender(() => {
+      void import('ldrs').then(({ lineSpinner }) => lineSpinner.register());
+    });
+  }
+
   private registerModel = signal<CreateAccountModel>({
     firstName: '',
     lastName: '',
+    countryIso2: 'NG',
     phoneNumber: '',
     email: '',
     password: '',
     confirmPassword: '',
+    countryCode: '+234',
   });
 
   readonly registerForm = form(this.registerModel, registerSchema, {
     submission: {
-      action: async () => undefined,
+      action: async () => {
+        this.loading.set(true);
+        const payloadPhoneNumber =
+          this.registerModel().countryCode + this.registerModel().phoneNumber;
+        const payload: CreateAccountPayload = {
+          firstName: this.registerModel().firstName,
+          lastName: this.registerModel().lastName,
+          email: this.registerModel().email,
+          phoneNumber: payloadPhoneNumber,
+          password: this.registerModel().password,
+          phoneCountryIso: this.registerModel().countryIso2,
+        };
+        console.log('Create account payload:', payload);
+
+        this.errorMessage.set(null);
+
+        try {
+          await lastValueFrom(this.authService.createAccount(payload));
+          this.loading.set(false);
+          await this.router.navigate(['/login']);
+        } catch (error: unknown) {
+          const errorBody =
+            error instanceof HttpErrorResponse
+              ? (error.error as CreateAccountErrorResponse['error'] | null)
+              : null;
+          const message =
+            typeof errorBody?.message === 'string' && errorBody.message.trim()
+              ? errorBody.message
+              : 'Unable to create account. Please try again.';
+
+          this.errorMessage.set(message);
+          this.loading.set(false);
+        }
+      },
     },
   });
 
+  readonly loading = signal<boolean>(false);
+  readonly errorMessage = signal<string | null>(null);
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
+  readonly isCountryMenuOpen = signal(false);
+  readonly countryQuery = signal('');
+  readonly countries = COUNTRIES;
+  readonly selectedCountry = computed(
+    () =>
+      COUNTRIES.find((country) => country.iso2 === this.registerModel().countryIso2) ??
+      COUNTRIES[0],
+  );
+  readonly filteredCountries = computed(() => {
+    const query = this.countryQuery().trim().toLowerCase();
+
+    if (!query) {
+      return COUNTRIES;
+    }
+
+    return COUNTRIES.filter(
+      (country) =>
+        country.name.toLowerCase().includes(query) ||
+        country.iso2.toLowerCase().includes(query) ||
+        country.code.includes(query),
+    );
+  });
+
+  private readonly countrySearchInput =
+    viewChild<ElementRef<HTMLInputElement>>('countrySearchInput');
 
   readonly passwordRequirements = computed<PasswordRequirement[]>(() => {
     const password = this.registerModel().password;
@@ -143,4 +224,65 @@ export class CreateAccount {
   });
 
   readonly canSubmit = computed(() => this.registerForm().valid());
+
+  toggleCountryMenu() {
+    const isOpen = !this.isCountryMenuOpen();
+
+    this.isCountryMenuOpen.set(isOpen);
+    this.countryQuery.set('');
+
+    if (isOpen) {
+      setTimeout(() => this.countrySearchInput()?.nativeElement.focus());
+    }
+  }
+
+  closeCountryMenu() {
+    this.isCountryMenuOpen.set(false);
+    this.countryQuery.set('');
+  }
+
+  selectCountry(country: CountryOption) {
+    const countryField = this.registerForm.countryIso2();
+
+    countryField.value.set(country.iso2);
+    countryField.markAsTouched();
+    countryField.markAsDirty();
+    this.closeCountryMenu();
+    setTimeout(() => this.focusCountryTrigger());
+  }
+
+  selectFirstCountry() {
+    const firstCountry = this.filteredCountries()[0];
+
+    if (firstCountry) {
+      this.selectCountry(firstCountry);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  closeCountryMenuOnOutsideClick(event: MouseEvent) {
+    const target = event.target;
+
+    if (!(target instanceof Element) || !target.closest('[data-country-picker]')) {
+      this.closeCountryMenu();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  closeCountryMenuOnEscape() {
+    if (!this.isCountryMenuOpen()) {
+      return;
+    }
+
+    this.closeCountryMenu();
+    this.focusCountryTrigger();
+  }
+
+  private focusCountryTrigger() {
+    const trigger = this.host.nativeElement.querySelector(
+      '[data-country-trigger]',
+    ) as HTMLButtonElement | null;
+
+    trigger?.focus();
+  }
 }

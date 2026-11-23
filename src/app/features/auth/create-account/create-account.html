@@ -68,25 +68,146 @@
         }
       </label>
 
-      <label class="block">
-        <span class="mb-2 block text-xs font-bold text-[#112211]">Phone number</span>
-        <input
-          type="tel"
-          [formField]="registerForm.phoneNumber"
-          autocomplete="tel"
-          inputmode="tel"
-          placeholder="Phone number"
-          [attr.aria-invalid]="
-            registerForm.phoneNumber().touched() && registerForm.phoneNumber().invalid()
-          "
-          class="h-12 w-full rounded-xl border border-[#dfe7e2] bg-[#fafcfb] px-4 text-sm font-medium text-[#112211] outline-none transition placeholder:text-[#9aa59e] hover:border-[#b9d9cc] focus:border-[#8DD3BB] focus:ring-2 focus:ring-[#8DD3BB]/25"
-        />
+      <div class="block">
+        <label for="phone-number" class="mb-2 block text-xs font-bold text-[#112211]">
+          Phone number
+        </label>
+        <div
+          class="flex h-12 items-center rounded-xl border border-[#dfe7e2] bg-[#fafcfb] transition focus-within:border-[#8DD3BB] focus-within:ring-2 focus-within:ring-[#8DD3BB]/25 hover:border-[#b9d9cc]"
+        >
+          <div
+            data-country-picker
+            class="relative flex h-full shrink-0 items-center border-r border-[#dfe7e2]"
+          >
+            <button
+              type="button"
+              data-country-trigger
+              (click)="toggleCountryMenu()"
+              [attr.aria-expanded]="isCountryMenuOpen()"
+              [attr.aria-label]="
+                'Country code, ' + selectedCountry().name + ' ' + selectedCountry().code
+              "
+              aria-haspopup="listbox"
+              aria-controls="country-code-listbox"
+              title="Choose country code"
+              class="flex h-full cursor-pointer items-center gap-1.5 pl-3 pr-2 outline-none"
+            >
+              <img
+                [src]="selectedCountry().flagUrl"
+                alt=""
+                width="24"
+                height="16"
+                class="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
+              />
+              <span class="text-sm font-semibold text-[#112211]">{{ selectedCountry().code }}</span>
+              <svg
+                class="size-3.5 shrink-0 text-[#6d7972] transition-transform"
+                [class.rotate-180]="isCountryMenuOpen()"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m5 7.5 5 5 5-5" />
+              </svg>
+            </button>
+
+            @if (isCountryMenuOpen()) {
+              <div
+                class="absolute left-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[#dfe7e2] bg-white shadow-[0_18px_50px_rgba(17,34,17,0.18)]"
+              >
+                <div class="border-b border-[#edf1ee] p-2">
+                  <label for="country-search" class="sr-only">Search countries</label>
+                  <input
+                    #countrySearchInput
+                    id="country-search"
+                    type="search"
+                    autocomplete="off"
+                    [value]="countryQuery()"
+                    (input)="countryQuery.set($any($event.target).value)"
+                    (keydown.enter)="$event.preventDefault(); selectFirstCountry()"
+                    placeholder="Search country or code"
+                    class="h-10 w-full rounded-lg border border-[#dfe7e2] bg-[#fafcfb] px-3 text-sm font-medium text-[#112211] outline-none placeholder:text-[#9aa59e] focus:border-[#8DD3BB] focus:ring-2 focus:ring-[#8DD3BB]/25"
+                  />
+                </div>
+
+                <ul
+                  id="country-code-listbox"
+                  role="listbox"
+                  aria-label="Country codes"
+                  class="max-h-64 overflow-y-auto p-1"
+                >
+                  @for (country of filteredCountries(); track country.iso2) {
+                    <li>
+                      <button
+                        type="button"
+                        role="option"
+                        [attr.aria-selected]="country.iso2 === selectedCountry().iso2"
+                        (click)="selectCountry(country)"
+                        class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-[#eff7f3] focus:bg-[#eff7f3] focus:outline-none"
+                      >
+                        <img
+                          [src]="country.flagUrl"
+                          alt=""
+                          width="24"
+                          height="16"
+                          loading="lazy"
+                          decoding="async"
+                          class="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
+                        />
+                        <span class="min-w-0 flex-1 truncate text-sm font-medium text-[#112211]">
+                          {{ country.name }}
+                        </span>
+                        <span class="shrink-0 text-xs font-bold tabular-nums text-[#6d7972]">
+                          {{ country.code }}
+                        </span>
+                        @if (country.iso2 === selectedCountry().iso2) {
+                          <svg
+                            class="size-4 shrink-0 text-[#2f6d57]"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="m4.5 10 3.5 3.5 7.5-7"
+                            />
+                          </svg>
+                        }
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="px-3 py-4 text-center text-xs font-medium text-[#87938c]">
+                      No countries found.
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+          <input
+            id="phone-number"
+            type="tel"
+            [formField]="registerForm.phoneNumber"
+            autocomplete="tel"
+            inputmode="tel"
+            placeholder="Phone number"
+            [attr.aria-invalid]="
+              registerForm.phoneNumber().touched() && registerForm.phoneNumber().invalid()
+            "
+            class="h-full w-full min-w-0 bg-transparent px-3 text-sm font-medium text-[#112211] outline-none placeholder:text-[#9aa59e]"
+          />
+        </div>
         @if (registerForm.phoneNumber().touched() && registerForm.phoneNumber().invalid()) {
           <p class="mt-1.5 text-xs font-semibold text-[#b5473c]">
             {{ registerForm.phoneNumber().errors()[0]?.message }}
           </p>
         }
-      </label>
+      </div>
     </div>
 
     <div>
@@ -253,12 +374,42 @@
       </span>
     </label>
 
+    @if (errorMessage()) {
+      <p
+        role="alert"
+        class="rounded-xl border border-[#f3d1cc] bg-[#fdf3f1] px-4 py-3 text-sm font-semibold text-[#b5473c]"
+      >
+        {{ errorMessage() }}
+      </p>
+    }
+
     <button
       type="submit"
-      [disabled]="!canSubmit()"
-      class="h-12 w-full cursor-pointer rounded-xl bg-[#8DD3BB] text-sm font-bold text-[#112211] shadow-[0_10px_24px_rgba(141,211,187,0.28)] transition hover:bg-[#74C0A3] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+      [disabled]="!canSubmit() || loading()"
+      [attr.aria-busy]="loading()"
+      [class]="
+        loading()
+          ? 'cursor-wait bg-[#74C0A3]'
+          : !canSubmit()
+            ? 'cursor-not-allowed bg-[#8DD3BB] opacity-50'
+            : 'cursor-pointer bg-[#8DD3BB] hover:bg-[#74C0A3]'
+      "
+      class="h-12 w-full rounded-xl text-sm font-bold text-[#112211] shadow-[0_10px_24px_rgba(141,211,187,0.28)] transition active:scale-[0.99] disabled:shadow-none"
     >
-      Create account
+      @if (loading()) {
+        <span class="inline-flex items-center justify-center gap-2">
+          <l-line-spinner
+            size="18"
+            stroke="2"
+            speed="1"
+            color="#112211"
+            aria-hidden="true"
+          ></l-line-spinner>
+          Creating account...
+        </span>
+      } @else {
+        Create account
+      }
     </button>
 
     <p class="text-center text-sm font-medium text-[#112211]">
