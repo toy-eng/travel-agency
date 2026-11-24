@@ -9,6 +9,17 @@ export const routes: Routes = [
       import('./features/auth/create-account/create-account').then((m) => m.CreateAccount),
   },
   {
+    path: 'login',
+    title: 'Login',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'forgot-password',
+    title: 'Forgot Password',
+    loadComponent: () =>
+      import('./features/auth/forget-password/forget-password').then((m) => m.ForgetPassword),
+  },
+  {
     path: '',
     component: Shell,
     children: [
@@ -69,17 +80,17 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
       },
       {
-        path: 'login',
-        title: 'Login',
-        data: { breadcrumb: 'Login' },
-        loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+        path: 'terms',
+        title: 'Terms of Service',
+        data: { breadcrumb: 'Terms of Service' },
+        loadComponent: () => import('./features/legal/terms/terms').then((m) => m.Terms),
       },
       {
-        path: 'forgot-password',
-        title: 'Forgot Password',
-        data: { breadcrumb: 'Forgot Password' },
+        path: 'privacy',
+        title: 'Privacy Policy',
+        data: { breadcrumb: 'Privacy Policy' },
         loadComponent: () =>
-          import('./features/auth/forget-password/forget-password').then((m) => m.ForgetPassword),
+          import('./features/legal/privacy/privacy').then((m) => m.PrivacyPolicy),
       },
       { path: '**', redirectTo: '' },
     ],
