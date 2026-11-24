@@ -9,6 +9,7 @@ export interface CreateAccountModel {
   password: string;
   confirmPassword: string;
   countryCode: string;
+  acceptedTerms: boolean;
 }
 
 export interface PasswordRequirement {

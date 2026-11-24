@@ -45,6 +45,9 @@ const registerSchema = schema<CreateAccountModel>((path) => {
   email(path.email, { message: 'Enter a valid email address.' });
   required(path.password, { message: 'Password is required.' });
   required(path.confirmPassword, { message: 'Confirm your password.' });
+  required(path.acceptedTerms, {
+    message: 'You must agree to the Terms of Service and Privacy Policy.',
+  });
 
   validate(path.password, ({ value }) => {
     const password = value();
@@ -134,6 +137,7 @@ export class CreateAccount {
     password: '',
     confirmPassword: '',
     countryCode: '+234',
+    acceptedTerms: false,
   });
 
   readonly registerForm = form(this.registerModel, registerSchema, {
@@ -222,8 +226,6 @@ export class CreateAccount {
 
     return confirmPassword.length > 0 && password === confirmPassword;
   });
-
-  readonly canSubmit = computed(() => this.registerForm().valid());
 
   toggleCountryMenu() {
     const isOpen = !this.isCountryMenuOpen();
