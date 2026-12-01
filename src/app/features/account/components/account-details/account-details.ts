@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { User } from '../../../../core/models/user';
 import { UserService } from '../../../../core/services/user/user';
+import { getApiErrorMessage } from '../../../../core/utils/api-error';
 
 export interface AccountField {
   label: string;
@@ -73,8 +74,13 @@ export class AccountDetailsComponent implements OnInit {
         this.user.set(user);
         this.isLoading.set(false);
       },
-      error: () => {
-        this.errorMessage.set('Profile details could not be loaded. Showing your saved defaults.');
+      error: (error: unknown) => {
+        this.errorMessage.set(
+          getApiErrorMessage(
+            error,
+            'Profile details could not be loaded. Showing your saved defaults.',
+          ),
+        );
         this.isLoading.set(false);
       },
     });
