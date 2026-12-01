@@ -12,10 +12,10 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  // "pendingEmail": null,
+  pendingEmail: boolean,
   phone: string;
-  // "avatarUrl": "https://cdn.golobe.com/avatars/john.jpg",
+  avatarUrl: string,
   dateOfBirth: string;
   address: UserAddress;
-  // emailVerified: true,
+  emailVerified: boolean,
 }

@@ -2,6 +2,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import { authInterceptor } from './core/interceptors/auth.interceptors';
 
 import { routes } from './app.routes';
@@ -25,5 +26,6 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     //tells Angular's HttpClient to use the modern fetch API (recommended for SSR environments).
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideTanStackQuery(() => new QueryClient()),
   ],
 };
