@@ -1,0 +1,25 @@
+<div
+  class="toast"
+  [class.toast--success]="data.type === 'success'"
+  [class.toast--error]="data.type === 'error'"
+>
+  <span class="toast__icon" aria-hidden="true">
+    @if (data.type === 'error') {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25">
+        <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+      </svg>
+    } @else {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25">
+        <path d="m5 12 4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    }
+  </span>
+
+  <p class="toast__message">{{ data.message }}</p>
+
+  <button type="button" class="toast__close" (click)="dismiss()" aria-label="Dismiss notification">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+    </svg>
+  </button>
+</div>
