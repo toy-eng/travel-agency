@@ -400,15 +400,6 @@
       }
     </div>
 
-    @if (errorMessage()) {
-      <p
-        role="alert"
-        class="rounded-xl border border-[#f3d1cc] bg-[#fdf3f1] px-4 py-3 text-sm font-semibold text-[#b5473c]"
-      >
-        {{ errorMessage() }}
-      </p>
-    }
-
     <button
       type="submit"
       [disabled]="loading()"

@@ -31,18 +31,12 @@ export interface CreateAccountResponse {
   user?: User;
 }
 
-export interface CreateAccountErrorResponse {
-  error: {
-    message: string;
-  };
-  headers: unknown;
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
   message: string;
-  name: 'HttpErrorResponse';
-  ok: false;
-  redirected: boolean;
-  responseType: string;
-  status: number;
-  statusText: string;
-  type: string | undefined;
-  url: string | null;
+  user?: User;
 }

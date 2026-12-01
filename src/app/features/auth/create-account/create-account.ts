@@ -21,10 +21,8 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import type {
-  CreateAccountErrorResponse,
   CreateAccountModel,
   CreateAccountPayload,
   PasswordRequirement,
@@ -32,6 +30,8 @@ import type {
 import { COUNTRIES, type CountryOption } from '../../../../data/telecode';
 import { AuthShell } from '../auth-shell/auth-shell';
 import { AuthService } from '../../../core/services/auth/auth';
+import { ToastService } from '../../../core/services/toast/toast';
+import { getApiErrorMessage } from '../../../core/utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
 const registerSchema = schema<CreateAccountModel>((path) => {
@@ -120,6 +120,7 @@ const registerSchema = schema<CreateAccountModel>((path) => {
 export class CreateAccount {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly authService = inject(AuthService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   constructor() {
@@ -156,23 +157,19 @@ export class CreateAccount {
         };
         console.log('Create account payload:', payload);
 
-        this.errorMessage.set(null);
-
         try {
+          //lastValueFrom converts an RxJS Observable into a Promise that resolves with the last value emitted by the stream when the observable completes, since http client methods like post and get returns obvervable
           await lastValueFrom(this.authService.createAccount(payload));
           this.loading.set(false);
+          this.toast.success('Account created successfully. Please log in.');
           await this.router.navigate(['/login']);
         } catch (error: unknown) {
-          const errorBody =
-            error instanceof HttpErrorResponse
-              ? (error.error as CreateAccountErrorResponse['error'] | null)
-              : null;
-          const message =
-            typeof errorBody?.message === 'string' && errorBody.message.trim()
-              ? errorBody.message
-              : 'Unable to create account. Please try again.';
+          const message = getApiErrorMessage(
+            error,
+            'Unable to create account. Please try again.',
+          );
 
-          this.errorMessage.set(message);
+          this.toast.error(message);
           this.loading.set(false);
         }
       },
@@ -180,7 +177,6 @@ export class CreateAccount {
   });
 
   readonly loading = signal<boolean>(false);
-  readonly errorMessage = signal<string | null>(null);
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
   readonly isCountryMenuOpen = signal(false);
