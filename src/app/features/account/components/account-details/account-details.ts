@@ -1,14 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  computed,
-  inject,
-  output,
-  signal,
-} from '@angular/core';
-import { User } from '../../../../core/models/user';
-import { UserService } from '../../../../core/services/user/user';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { SessionService } from '../../../../core/services/session/session';
 import { getApiErrorMessage } from '../../../../core/utils/api-error';
 
 export interface AccountField {
@@ -24,17 +15,22 @@ export interface AccountField {
   templateUrl: './account-details.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountDetailsComponent implements OnInit {
-  private readonly userService = inject(UserService);
+export class AccountDetailsComponent {
+  private readonly sessionService = inject(SessionService);
 
   readonly changeField = output<AccountField>();
-  readonly user = signal<User | null>(null);
-  readonly isLoading = signal(true);
-  readonly errorMessage = signal('');
+  readonly isLoading = this.sessionService.isCheckingSession;
+  readonly errorMessage = computed(() => {
+    const error = this.sessionService.currentUserQuery.error();
+
+    return error
+      ? getApiErrorMessage(error, 'Profile details could not be loaded. Please try again.')
+      : '';
+  });
 
   readonly fields = computed<AccountField[]>(() => {
-    const user = this.user();
-    const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : 'John Doe';
+    const user = this.sessionService.user();
+    const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : '';
     const address = user?.address;
     const addressLine = address
       ? [
@@ -47,48 +43,25 @@ export class AccountDetailsComponent implements OnInit {
         ]
           .filter(Boolean)
           .join(', ')
-      : 'St 32 main downtown, Los Angeles, California, USA';
+      : '';
 
     return [
-      { label: 'Name', value: fullName },
+      { label: 'Name', value: fullName || 'Not provided' },
       {
         label: 'Email',
-        value: user?.email ?? 'john.doe@gmail.com',
+        value: user?.email || 'Not provided',
         secondaryAction: 'Add another email',
       },
       { label: 'Password', value: '••••••••••••' },
-      { label: 'Phone number', value: user?.phone ?? '+1 000-000-0000' },
-      { label: 'Address', value: addressLine },
+      { label: 'Phone number', value: user?.phone || 'Not provided' },
+      { label: 'Address', value: addressLine || 'Not provided' },
       { label: 'Date of birth', value: this.formatDateOfBirth(user?.dateOfBirth) },
     ];
   });
 
-  ngOnInit(): void {
-    this.loadUser();
-  }
-
-  private loadUser(): void {
-    this.isLoading.set(true);
-    this.userService.getUser().subscribe({
-      next: (user) => {
-        this.user.set(user);
-        this.isLoading.set(false);
-      },
-      error: (error: unknown) => {
-        this.errorMessage.set(
-          getApiErrorMessage(
-            error,
-            'Profile details could not be loaded. Showing your saved defaults.',
-          ),
-        );
-        this.isLoading.set(false);
-      },
-    });
-  }
-
   private formatDateOfBirth(value: string | undefined): string {
     if (!value) {
-      return '01-01-1992';
+      return 'Not provided';
     }
 
     const date = new Date(`${value}T12:00:00Z`);

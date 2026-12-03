@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 
 import { NewCardFormComponent } from '../../shared/components/new-card-form/new-card-form';
+import { SessionService } from '../../core/services/session/session';
 import { AccountDetailsComponent } from './components/account-details/account-details';
 import { PaymentMethodsComponent } from './components/payment-methods/payment-methods';
 import { ProfileCoverComponent } from './components/profile-cover/profile-cover';
@@ -25,6 +33,7 @@ export type AccountTab = 'account' | 'tickets' | 'payment-methods';
 })
 export class Account implements OnDestroy {
   private readonly dialog = inject(MatDialog);
+  private readonly sessionService = inject(SessionService);
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly activeTab = signal<AccountTab>('account');
@@ -36,9 +45,16 @@ export class Account implements OnDestroy {
     { id: 'payment-methods', label: 'Payment methods' },
   ];
 
-  readonly name = signal('John Doe.');
-  readonly email = signal('john.doe@gmail.com');
-  readonly avatarUrl = signal('https://i.pravatar.cc/160?img=12');
+  readonly name = computed(() => {
+    const user = this.sessionService.user();
+    const name = user ? `${user.firstName} ${user.lastName}`.trim() : '';
+
+    return name || 'Traveler';
+  });
+  readonly email = computed(() => this.sessionService.user()?.email ?? '');
+  readonly avatarUrl = computed(
+    () => this.sessionService.user()?.avatarUrl || 'https://i.pravatar.cc/160?img=12',
+  );
 
   setTab(tab: string): void {
     this.activeTab.set(tab as AccountTab);
