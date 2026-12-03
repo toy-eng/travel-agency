@@ -120,11 +120,28 @@
 
     <!-- Desktop: right side -->
     <div class="hidden flex-1 items-stretch justify-end gap-5 text-sm font-semibold md:flex">
-      @if (isAuthenticated()) {
+      @if (isCheckingSession()) {
+        <div class="flex h-14 items-center gap-5" role="status" aria-live="polite">
+          <span class="sr-only">Checking your session</span>
+          <span
+            class="h-4 w-24 animate-pulse rounded-full bg-current/20 motion-reduce:animate-none"
+            aria-hidden="true"
+          ></span>
+          <span class="h-4 w-px self-center bg-current/20" aria-hidden="true"></span>
+          <span class="flex items-center gap-2.5" aria-hidden="true">
+            <span
+              class="size-9 animate-pulse rounded-full bg-current/20 motion-reduce:animate-none"
+            ></span>
+            <span
+              class="h-4 w-20 animate-pulse rounded-full bg-current/20 motion-reduce:animate-none"
+            ></span>
+          </span>
+        </div>
+      } @else if (isAuthenticated()) {
         <a
           routerLink="/favourites"
           routerLinkActive="active"
-          class="nav-link flex h-14 items-center gap-2 transition"
+          class="nav-link flex h-14 cursor-pointer items-center gap-2 transition"
           [class.nav-hover-mint]="isHomeRoute() && textWhite()"
           [class.nav-hover-mint-dark]="!isFavouritesRoute() && (!isHomeRoute() || !textWhite())"
         >
@@ -144,22 +161,33 @@
             #profileButton
             type="button"
             (click)="toggleProfileMenu(); $event.stopPropagation()"
-            class="flex items-center gap-2.5 transition hover:opacity-80"
-            aria-label="User profile"
+            class="group flex cursor-pointer items-center gap-2.5 transition hover:opacity-80"
+            [attr.aria-label]="'User profile for ' + displayName()"
             [attr.aria-expanded]="showProfileMenu()"
           >
             <span class="relative size-9 overflow-hidden rounded-full border border-[#e2e9e5]">
-              <img
-                src="https://i.pravatar.cc/80?img=12"
-                alt="John D."
-                class="size-full object-cover"
-              />
-              <span
-                class="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-white bg-[#8dd3bb]"
-                aria-label="Verified"
-              ></span>
+              <img [src]="avatarUrl()" [alt]="displayName()" class="size-full object-cover" />
+              @if (isEmailVerified()) {
+                <span
+                  class="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-white bg-[#8dd3bb]"
+                  aria-label="Verified"
+                ></span>
+              }
             </span>
-            <span class="text-sm">John D.</span>
+            <span class="text-sm">{{ displayName() }}</span>
+            <svg
+              class="size-4 shrink-0 opacity-0 transition-all duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+              [class.rotate-180]="showProfileMenu()"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
 
           @if (showProfileMenu()) {
@@ -168,25 +196,26 @@
             >
               <div class="flex items-center gap-3 pb-4">
                 <span class="relative size-12 overflow-hidden rounded-full border border-[#e2e9e5]">
-                  <img
-                    src="https://i.pravatar.cc/80?img=12"
-                    alt="John Doe."
-                    class="size-full object-cover"
-                  />
-                  <span
-                    class="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#8dd3bb]"
-                  ></span>
+                  <img [src]="avatarUrl()" [alt]="displayName()" class="size-full object-cover" />
+                  @if (isEmailVerified()) {
+                    <span
+                      class="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#8dd3bb]"
+                      aria-label="Verified"
+                    ></span>
+                  }
                 </span>
                 <div>
-                  <strong class="block text-sm">John Doe.</strong>
-                  <span class="text-xs text-[#71807a]">Online</span>
+                  <strong class="block text-sm">{{ displayName() }}</strong>
+                  <span class="block max-w-[180px] truncate text-xs text-[#71807a]">
+                    {{ userEmail() }}
+                  </span>
                 </div>
               </div>
 
               <div class="border-t border-[#e2e9e5] pt-2">
                 <a
                   routerLink="/account"
-                  class="flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
+                  class="group/link flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
                   (click)="closeProfileMenu()"
                 >
                   <span class="flex items-center gap-3">
@@ -198,33 +227,7 @@
                     My account
                   </span>
                   <svg
-                    class="size-4 text-[#a7a7ad]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </a>
-
-                <a
-                  routerLink="/payments"
-                  class="flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
-                  (click)="closeProfileMenu()"
-                >
-                  <span class="flex items-center gap-3">
-                    <svg class="size-4 text-[#52635c]" viewBox="0 0 24 24" fill="currentColor">
-                      <path
-                        d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"
-                      />
-                    </svg>
-                    Payments
-                  </span>
-                  <svg
-                    class="size-4 text-[#a7a7ad]"
+                    class="-translate-x-1.5 size-4 text-[#a7a7ad] opacity-0 transition-all duration-200 group-hover/link:translate-x-0 group-hover/link:opacity-100 group-focus-visible/link:translate-x-0 group-focus-visible/link:opacity-100 motion-reduce:transition-none"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -238,7 +241,7 @@
 
                 <a
                   routerLink="/settings"
-                  class="flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
+                  class="group/link flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
                   (click)="closeProfileMenu()"
                 >
                   <span class="flex items-center gap-3">
@@ -250,7 +253,33 @@
                     Settings
                   </span>
                   <svg
-                    class="size-4 text-[#a7a7ad]"
+                    class="-translate-x-1.5 size-4 text-[#a7a7ad] opacity-0 transition-all duration-200 group-hover/link:translate-x-0 group-hover/link:opacity-100 group-focus-visible/link:translate-x-0 group-focus-visible/link:opacity-100 motion-reduce:transition-none"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </a>
+
+                <a
+                  routerLink="/support"
+                  class="group/link flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
+                  (click)="closeProfileMenu()"
+                >
+                  <span class="flex items-center gap-3">
+                    <svg class="size-4 text-[#52635c]" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"
+                      />
+                    </svg>
+                    Support
+                  </span>
+                  <svg
+                    class="-translate-x-1.5 size-4 text-[#a7a7ad] opacity-0 transition-all duration-200 group-hover/link:translate-x-0 group-hover/link:opacity-100 group-focus-visible/link:translate-x-0 group-focus-visible/link:opacity-100 motion-reduce:transition-none"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -264,32 +293,6 @@
               </div>
 
               <div class="border-t border-[#e2e9e5] pt-2">
-                <a
-                  routerLink="/support"
-                  class="flex items-center justify-between rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
-                  (click)="closeProfileMenu()"
-                >
-                  <span class="flex items-center gap-3">
-                    <svg class="size-4 text-[#52635c]" viewBox="0 0 24 24" fill="currentColor">
-                      <path
-                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"
-                      />
-                    </svg>
-                    Support
-                  </span>
-                  <svg
-                    class="size-4 text-[#a7a7ad]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </a>
-
                 <a
                   routerLink="/logout"
                   class="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition hover:bg-[#f1fbf7]"
@@ -320,4 +323,10 @@
   </nav>
 </header>
 
-<app-mobile-menu [open]="menuOpen()" [isAuthenticated]="isAuthenticated()" (closed)="closeMenu()" />
+<app-mobile-menu
+  [open]="menuOpen()"
+  [isAuthenticated]="isAuthenticated()"
+  [isCheckingSession]="isCheckingSession()"
+  [user]="user()"
+  (closed)="closeMenu()"
+/>

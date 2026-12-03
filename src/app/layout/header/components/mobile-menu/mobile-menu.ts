@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import type { User } from '../../../../core/models/user';
 
 export interface MobileNavItem {
   path: string;
@@ -26,7 +27,7 @@ export interface MobileNavItem {
 export interface ProfileLink {
   path: string;
   label: string;
-  icon: 'user' | 'card' | 'gear' | 'help';
+  icon: 'user' | 'gear' | 'help';
 }
 
 @Component({
@@ -42,6 +43,18 @@ export class MobileMenuComponent implements OnDestroy {
 
   readonly open = input.required<boolean>();
   readonly isAuthenticated = input(true);
+  readonly isCheckingSession = input(false);
+  readonly user = input<User | null>(null);
+
+  readonly displayName = computed(() => {
+    const user = this.user();
+    const name = user ? `${user.firstName} ${user.lastName}`.trim() : '';
+
+    return name || 'Traveler';
+  });
+  readonly userEmail = computed(() => this.user()?.email ?? '');
+  readonly avatarUrl = computed(() => this.user()?.avatarUrl || 'https://i.pravatar.cc/80?img=12');
+  readonly isEmailVerified = computed(() => this.user()?.emailVerified ?? false);
 
   readonly closed = output<void>();
 
@@ -62,7 +75,6 @@ export class MobileMenuComponent implements OnDestroy {
   /** Mirrors the desktop profile dropdown. */
   readonly profileLinks: ProfileLink[] = [
     { path: '/account', label: 'My account', icon: 'user' },
-    { path: '/payments', label: 'Payments', icon: 'card' },
     { path: '/settings', label: 'Settings', icon: 'gear' },
     { path: '/support', label: 'Support', icon: 'help' },
   ];

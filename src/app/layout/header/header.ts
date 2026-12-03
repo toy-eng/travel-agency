@@ -15,6 +15,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { MobileMenuComponent } from './components/mobile-menu/mobile-menu';
+import { SessionService } from '../../core/services/session/session';
 
 @Component({
   selector: 'app-header',
@@ -33,6 +34,8 @@ import { MobileMenuComponent } from './components/mobile-menu/mobile-menu';
 export class Header implements AfterViewInit, OnDestroy {
   private router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly sessionService = inject(SessionService);
+
   private readonly window = this.document.defaultView!;
   private readonly clickHandler = (event: Event) => this.onDocumentClick(event);
   private scrollCleanupFn: (() => void) | null = null;
@@ -68,7 +71,18 @@ export class Header implements AfterViewInit, OnDestroy {
     ),
   );
 
-  readonly isAuthenticated = signal(false);
+  readonly isAuthenticated = this.sessionService.isAuthenticated;
+  readonly isCheckingSession = this.sessionService.isCheckingSession;
+  readonly user = this.sessionService.user;
+  readonly displayName = computed(() => {
+    const user = this.user();
+    const name = user ? `${user.firstName} ${user.lastName}`.trim() : '';
+
+    return name || 'Traveler';
+  });
+  readonly userEmail = computed(() => this.user()?.email ?? '');
+  readonly avatarUrl = computed(() => this.user()?.avatarUrl || 'https://i.pravatar.cc/80?img=12');
+  readonly isEmailVerified = computed(() => this.user()?.emailVerified ?? false);
   readonly showProfileMenu = signal(false);
   readonly menuOpen = signal(false);
 

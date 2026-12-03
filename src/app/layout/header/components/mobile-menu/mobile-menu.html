@@ -47,7 +47,7 @@
           [routerLink]="item.path"
           [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           routerLinkActive="bg-mint-light/50 font-semibold after:absolute after:inset-x-6 after:bottom-0 after:h-[3px] after:rounded-full after:bg-mint"
-          class="relative flex items-center gap-3.5 rounded-xl px-3 py-3 text-[0.95rem] font-medium text-[#112211] transition-colors hover:bg-[#f6faf8]"
+          class="relative flex cursor-pointer items-center gap-3.5 rounded-xl px-3 py-3 text-[0.95rem] font-medium text-[#112211] transition-colors hover:bg-[#f6faf8]"
           (click)="handleNavClick()"
         >
           <span
@@ -134,11 +134,37 @@
 
     <!-- Bottom: profile + auth -->
     <div class="border-t border-[#e2e9e5] bg-[#f9fcfb] px-5 py-5">
-      @if (isAuthenticated()) {
+      @if (isCheckingSession()) {
+        <div
+          class="mb-3 rounded-xl border border-[#e2e9e5] bg-white p-3"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="sr-only">Checking your session</span>
+          <div class="flex items-center gap-3">
+            <span
+              class="size-11 shrink-0 animate-pulse rounded-full bg-[#e3ece8] motion-reduce:animate-none"
+              aria-hidden="true"
+            ></span>
+            <span class="block min-w-0 flex-1 space-y-2" aria-hidden="true">
+              <span
+                class="block h-3 w-28 animate-pulse rounded-full bg-[#e3ece8] motion-reduce:animate-none"
+              ></span>
+              <span
+                class="block h-2.5 w-40 animate-pulse rounded-full bg-[#eff4f1] motion-reduce:animate-none"
+              ></span>
+            </span>
+          </div>
+        </div>
+        <div
+          class="h-12 animate-pulse rounded-xl bg-[#112211]/10 motion-reduce:animate-none"
+          aria-hidden="true"
+        ></div>
+      } @else if (isAuthenticated()) {
         <div class="relative mb-3">
           <button
             type="button"
-            class="group flex w-full items-center gap-3 rounded-xl border bg-white p-3 shadow-[0_2px_10px_rgba(17,34,17,0.06)] transition-colors hover:border-mint hover:bg-[#f6faf8]"
+            class="group flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-white p-3 shadow-[0_2px_10px_rgba(17,34,17,0.06)] transition-colors hover:border-mint hover:bg-[#f6faf8]"
             [class.border-mint]="showProfileMenu()"
             [class.border-transparent]="!showProfileMenu()"
             [attr.aria-expanded]="showProfileMenu()"
@@ -149,22 +175,20 @@
             <span
               class="relative size-11 shrink-0 overflow-hidden rounded-full border border-[#e2e9e5]"
             >
-              <img
-                src="https://i.pravatar.cc/80?img=12"
-                alt="John D."
-                class="size-full object-cover"
-              />
-              <span
-                class="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-mint"
-                aria-hidden="true"
-              ></span>
+              <img [src]="avatarUrl()" [alt]="displayName()" class="size-full object-cover" />
+              @if (isEmailVerified()) {
+                <span
+                  class="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-mint"
+                  aria-label="Verified"
+                ></span>
+              }
             </span>
             <span class="min-w-0 flex-1 text-left">
-              <strong class="block truncate text-sm text-[#112211]">John Doe.</strong>
-              <span class="block truncate text-xs text-[#52635c]">john.doe@gmail.com</span>
+              <strong class="block truncate text-sm text-[#112211]">{{ displayName() }}</strong>
+              <span class="block truncate text-xs text-[#52635c]">{{ userEmail() }}</span>
             </span>
             <svg
-              class="size-5 shrink-0 text-[#71807a] transition-transform duration-300"
+              class="size-5 shrink-0 text-[#71807a] opacity-0 transition-all duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
               [class.rotate-90]="showProfileMenu()"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
@@ -190,7 +214,7 @@
                 <a
                   [routerLink]="link.path"
                   role="menuitem"
-                  class="flex items-center justify-between rounded-lg px-2 py-2.5 text-sm font-medium text-[#112211] transition-colors hover:bg-[#f1fbf7]"
+                  class="group/link flex items-center justify-between rounded-lg px-2 py-2.5 text-sm font-medium text-[#112211] transition-colors hover:bg-[#f1fbf7]"
                   (click)="closeProfileMenu(); closed.emit()"
                 >
                   <span class="flex items-center gap-3">
@@ -208,18 +232,6 @@
                           >
                             <path
                               d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.1 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v1.2h19.2v-1.2c0-3.2-6.4-4.8-9.6-4.8z"
-                            />
-                          </svg>
-                        }
-                        @case ('card') {
-                          <svg
-                            class="size-4"
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                          >
-                            <path
-                              d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"
                             />
                           </svg>
                         }
@@ -252,7 +264,7 @@
                     {{ link.label }}
                   </span>
                   <svg
-                    class="size-4 shrink-0 text-[#a7a7ad]"
+                    class="-translate-x-1.5 size-4 shrink-0 text-[#a7a7ad] opacity-0 transition-all duration-200 group-hover/link:translate-x-0 group-hover/link:opacity-100 group-focus-visible/link:translate-x-0 group-focus-visible/link:opacity-100 motion-reduce:transition-none"
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
                     fill="none"
