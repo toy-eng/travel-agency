@@ -7,9 +7,9 @@ import {
   inject,
 } from '@angular/core';
 import { form, FormField, required, email, schema, FormRoot } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthShell } from '../auth-shell/auth-shell';
-import { AuthService } from '../../../core/services/auth/auth';
+import { SessionService } from '../../../core/services/session/session';
 import { ToastService } from '../../../core/services/toast/toast';
 import { getApiErrorMessage } from '../../../core/utils/api-error';
 import { lastValueFrom } from 'rxjs';
@@ -34,9 +34,10 @@ const loginSchema = schema<LoginModel>((field) => {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class Login {
-  private readonly authService = inject(AuthService);
+  private readonly sessionService = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly queryClient = inject(QueryClient);
+  private router = inject(Router)
 
   constructor() {
     afterNextRender(() => {
@@ -56,12 +57,13 @@ export class Login {
         const payload = field().value();
 
         try {
-          const response = await lastValueFrom(this.authService.login(payload));
+          const response = await lastValueFrom(this.sessionService.login(payload));
 
           console.log('Login response:', response);
           console.log('Logged-in user:', response.user);
           await this.queryClient.invalidateQueries({ queryKey: ['current-user'] });
           this.toast.success('Logged in successfully. Welcome back!');
+          this.router.navigate(['/'])
         } catch (error: unknown) {
           const message = getApiErrorMessage(error, 'Unable to log in. Please try again.');
 

@@ -29,7 +29,7 @@ import type {
 } from '../../../core/models/auth.model';
 import { COUNTRIES, type CountryOption } from '../../../../data/telecode';
 import { AuthShell } from '../auth-shell/auth-shell';
-import { AuthService } from '../../../core/services/auth/auth';
+import { SessionService } from '../../../core/services/session/session';
 import { ToastService } from '../../../core/services/toast/toast';
 import { getApiErrorMessage } from '../../../core/utils/api-error';
 import { lastValueFrom } from 'rxjs';
@@ -119,7 +119,7 @@ const registerSchema = schema<CreateAccountModel>((path) => {
 })
 export class CreateAccount {
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly authService = inject(AuthService);
+  private readonly sessionService = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -159,7 +159,7 @@ export class CreateAccount {
 
         try {
           //lastValueFrom converts an RxJS Observable into a Promise that resolves with the last value emitted by the stream when the observable completes, since http client methods like post and get returns obvervable
-          await lastValueFrom(this.authService.createAccount(payload));
+          await lastValueFrom(this.sessionService.createAccount(payload));
           this.loading.set(false);
           this.toast.success('Account created successfully. Please log in.');
           await this.router.navigate(['/login']);
