@@ -3,6 +3,7 @@ import {
   Component,
   OnDestroy,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -55,6 +56,16 @@ export class Account implements OnDestroy {
   readonly avatarUrl = computed(
     () => this.sessionService.user()?.avatarUrl || 'https://i.pravatar.cc/160?img=12',
   );
+  readonly createdAt = computed(() => this.sessionService.user()?.createdAt ?? '');
+
+  constructor() {
+    effect(() => {
+      const user = this.sessionService.user();
+      if (user) {
+        console.log('Account route user:', user);
+      }
+    });
+  }
 
   setTab(tab: string): void {
     this.activeTab.set(tab as AccountTab);

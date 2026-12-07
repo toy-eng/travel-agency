@@ -12,10 +12,11 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  pendingEmail: boolean,
+  pendingEmail: boolean;
   phone: string;
-  avatarUrl: string,
+  avatarUrl: string;
   dateOfBirth: string;
   address: UserAddress;
-  emailVerified: boolean,
+  emailVerified: boolean;
+  createdAt: string;
 }

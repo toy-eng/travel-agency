@@ -104,7 +104,9 @@
       <span class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/40"
         >Member since</span
       >
-      <strong class="mt-1 block text-sm text-white">March 2024</strong>
+      <strong class="mt-1 block text-sm text-white">
+        {{ createdAt() | date: 'MMMM yyyy' }}
+      </strong>
     </div>
     <div class="rounded-2xl bg-white/[0.055] px-4 py-3">
       <span class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/40"
