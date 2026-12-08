@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from '../../../tokens/api-base-url.token';
 import { Observable } from 'rxjs';
@@ -31,7 +31,12 @@ export class SessionService {
   readonly currentUserQuery = injectCurrentUserQuery();
 
   readonly user = computed(() => this.currentUserQuery.data() ?? null);
-  readonly isAuthenticated = computed(() => this.user() !== null);
+  readonly isUnauthorized = computed(() => {
+    const error = this.currentUserQuery.error();
+
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
+  });
+  readonly isAuthenticated = computed(() => this.user() !== null && !this.isUnauthorized());
   readonly isCheckingSession = computed(
     () =>
       this.currentUserQuery.isPending() ||

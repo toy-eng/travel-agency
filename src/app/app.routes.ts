@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { accountGuard } from './core/guards/account.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -71,6 +72,7 @@ export const routes: Routes = [
         path: 'account',
         title: 'Account',
         data: { breadcrumb: 'Account' },
+        canActivate: [accountGuard],
         loadComponent: () => import('./features/account/account').then((m) => m.Account),
       },
       {
