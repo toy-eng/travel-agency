@@ -37,7 +37,7 @@ export class Login {
   private readonly sessionService = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly queryClient = inject(QueryClient);
-  private router = inject(Router)
+  private router = inject(Router);
 
   constructor() {
     afterNextRender(() => {
@@ -63,7 +63,7 @@ export class Login {
           console.log('Logged-in user:', response.user);
           await this.queryClient.invalidateQueries({ queryKey: ['current-user'] });
           this.toast.success('Logged in successfully. Welcome back!');
-          this.router.navigate(['/'])
+          this.router.navigate(['/']);
         } catch (error: unknown) {
           const message = getApiErrorMessage(error, 'Unable to log in. Please try again.');
 
@@ -75,5 +75,6 @@ export class Login {
     },
   });
 
+  readonly showPassword = signal(false);
   readonly loading = signal<boolean>(false);
 }
