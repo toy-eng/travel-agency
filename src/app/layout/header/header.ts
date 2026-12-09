@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
   afterNextRender,
   computed,
@@ -13,9 +14,10 @@ import {
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map, startWith } from 'rxjs';
+import { filter, firstValueFrom, map, startWith } from 'rxjs';
 import { MobileMenuComponent } from './components/mobile-menu/mobile-menu';
 import { SessionService } from '../../core/services/session/session';
+import { getApiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
   selector: 'app-header',
@@ -35,6 +37,7 @@ export class Header implements AfterViewInit, OnDestroy {
   private router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly sessionService = inject(SessionService);
+  private readonly injector = inject(Injector);
 
   private readonly window = this.document.defaultView!;
   private readonly clickHandler = (event: Event) => this.onDocumentClick(event);
@@ -85,6 +88,7 @@ export class Header implements AfterViewInit, OnDestroy {
   readonly isEmailVerified = computed(() => this.user()?.emailVerified ?? false);
   readonly showProfileMenu = signal(false);
   readonly menuOpen = signal(false);
+  readonly isLoggingOut = signal(false);
 
   private readonly profileButton = viewChild<ElementRef<HTMLButtonElement>>('profileButton');
 
@@ -125,6 +129,63 @@ export class Header implements AfterViewInit, OnDestroy {
   closeMenu(): void {
     this.menuOpen.set(false);
     this.document.body.style.overflow = '';
+  }
+
+  async logout(): Promise<void> {
+    if (this.isLoggingOut()) {
+      return;
+    }
+
+    this.closeProfileMenu();
+    this.closeMenu();
+
+    try {
+      const confirmed = await this.confirmLogout();
+
+      if (!confirmed) {
+        return;
+      }
+
+      this.isLoggingOut.set(true);
+      await this.sessionService.onLogout();
+      void this.showToast('success', 'Logged out successfully.');
+      await this.router.navigate(['/login']);
+    } catch (error: unknown) {
+      void this.showToast(
+        'error',
+        getApiErrorMessage(error, 'Unable to log out. Please try again.'),
+      );
+    } finally {
+      this.isLoggingOut.set(false);
+      this.closeProfileMenu();
+      this.closeMenu();
+    }
+  }
+
+  private async confirmLogout(): Promise<boolean> {
+    const [{ MatDialog }, { LogoutConfirmDialog }] = await Promise.all([
+      import('@angular/material/dialog'),
+      import('../../shared/components/logout-confirm-dialog/logout-confirm-dialog'),
+    ]);
+    const dialog = this.injector.get(MatDialog);
+    const dialogRef = dialog.open(LogoutConfirmDialog, {
+      width: '380px',
+      maxWidth: 'calc(100vw - 2rem)',
+      panelClass: 'logout-confirm-dialog',
+      autoFocus: 'dialog',
+    });
+
+    return (await firstValueFrom(dialogRef.afterClosed())) === true;
+  }
+
+  private async showToast(type: 'success' | 'error', message: string): Promise<void> {
+    try {
+      const { ToastService } = await import('../../core/services/toast/toast');
+      const toast = this.injector.get(ToastService);
+      toast[type](message);
+    } catch {
+      return;
+    }
   }
 
   private onDocumentClick(event: Event): void {

@@ -44,6 +44,7 @@ export class MobileMenuComponent implements OnDestroy {
   readonly open = input.required<boolean>();
   readonly isAuthenticated = input(true);
   readonly isCheckingSession = input(false);
+  readonly isLoggingOut = input(false);
   readonly user = input<User | null>(null);
 
   readonly displayName = computed(() => {
@@ -57,6 +58,7 @@ export class MobileMenuComponent implements OnDestroy {
   readonly isEmailVerified = computed(() => this.user()?.emailVerified ?? false);
 
   readonly closed = output<void>();
+  readonly logoutRequested = output<void>();
 
   readonly navItems: MobileNavItem[] = [
     { path: '/', label: 'Home', icon: 'home', exact: true },
@@ -106,6 +108,11 @@ export class MobileMenuComponent implements OnDestroy {
 
   handleNavClick(): void {
     this.closed.emit();
+  }
+
+  handleLogout(): void {
+    this.closed.emit();
+    this.logoutRequested.emit();
   }
 
   private onDocumentClick(event: Event): void {

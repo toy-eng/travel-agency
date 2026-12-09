@@ -1,0 +1,51 @@
+<div class="relative px-6 pb-6 pt-7">
+  <button
+    type="button"
+    class="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[#52635c] transition hover:bg-[#eff7f3] hover:text-[#112211] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8dd3bb]"
+    aria-label="Close logout confirmation"
+    (click)="cancel()"
+  >
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="2"
+        d="M6 6l12 12M18 6L6 18"
+      />
+    </svg>
+  </button>
+
+  <span class="grid size-11 place-items-center rounded-2xl bg-[#fdeceb] text-[#c0392b]">
+    <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path
+        d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
+      />
+    </svg>
+  </span>
+
+  <h2 mat-dialog-title class="!m-0 !p-0 pt-5 font-display !text-2xl !font-semibold text-[#112211]">
+    Log out?
+  </h2>
+  <mat-dialog-content class="!m-0 !max-h-none !p-0">
+    <p class="pt-2 text-sm leading-relaxed text-[#6d7972]">
+      You will need to sign in again to access your trips, bookings, and saved favourites.
+    </p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="!flex !items-center !justify-end !gap-3 !px-0 !pb-0 !pt-6">
+    <button
+      type="button"
+      class="h-10 rounded-xl border border-[#dfe7e2] px-4 text-sm font-semibold text-[#112211] transition hover:bg-[#f5faf8]"
+      (click)="cancel()"
+    >
+      Stay signed in
+    </button>
+    <button
+      type="button"
+      class="h-10 rounded-xl bg-[#c0392b] px-4 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(192,57,43,0.2)] transition hover:bg-[#a93226]"
+      (click)="confirm()"
+    >
+      Yes, log out
+    </button>
+  </mat-dialog-actions>
+</div>

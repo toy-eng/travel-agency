@@ -282,10 +282,11 @@
           }
         </div>
 
-        <a
-          routerLink="/logout"
-          class="flex items-center gap-3.5 rounded-xl px-3 py-3 text-[0.95rem] font-semibold text-[#c0392b] transition-colors hover:bg-[#fdeceb]"
-          (click)="closed.emit()"
+        <button
+          type="button"
+          class="flex w-full items-center gap-3.5 rounded-xl px-3 py-3 text-left text-[0.95rem] font-semibold text-[#c0392b] transition-colors hover:bg-[#fdeceb] disabled:cursor-wait disabled:opacity-70"
+          [disabled]="isLoggingOut()"
+          (click)="handleLogout()"
         >
           <span
             class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fdeceb] text-[#c0392b]"
@@ -302,8 +303,8 @@
               />
             </svg>
           </span>
-          Logout
-        </a>
+          {{ isLoggingOut() ? 'Logging out...' : 'Logout' }}
+        </button>
       } @else {
         <a
           routerLink="/login"
