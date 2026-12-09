@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   FormField,
   FormRoot,
@@ -121,14 +128,22 @@ const resetPasswordSchema = schema<ResetPasswordModel>((path) => {
   imports: [RouterLink, AuthShell, FormField, FormRoot],
   templateUrl: './forget-password.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ForgetPassword {
   private readonly forgotPassword = inject(ForgotPasswordService);
   private readonly router = inject(Router);
 
+  constructor() {
+    afterNextRender(() => {
+      void import('ldrs').then(({ lineSpinner }) => lineSpinner.register());
+    });
+  }
+
   readonly step = this.forgotPassword.step;
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
+  readonly loading = signal(false);
 
   private readonly emailModel = signal<EmailStepModel>({ email: '' });
   private readonly verifyModel = signal<VerifyStepModel>({ code: '' });
@@ -155,32 +170,50 @@ export class ForgetPassword {
     },
   });
 
-  private submitEmail(): void {
+  private async submitEmail(): Promise<void> {
     if (this.emailForm.email().invalid()) {
       return;
     }
 
-    this.forgotPassword.setEmail(this.emailForm.email().value());
+    this.loading.set(true);
+
+    try {
+      this.forgotPassword.setEmail(this.emailForm.email().value());
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  private submitCode(): void {
+  private async submitCode(): Promise<void> {
     if (this.verifyForm.code().invalid()) {
       return;
     }
 
-    this.forgotPassword.setVerifiedCode(
-      this.verifyForm.code().value(),
-      this.forgotPassword.resetToken(),
-    );
+    this.loading.set(true);
+
+    try {
+      this.forgotPassword.setVerifiedCode(
+        this.verifyForm.code().value(),
+        this.forgotPassword.resetToken(),
+      );
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  private submitPassword(): void {
+  private async submitPassword(): Promise<void> {
     if (this.resetForm().invalid()) {
       return;
     }
 
-    this.forgotPassword.newPassword.set(this.resetForm.newPassword().value());
-    this.forgotPassword.markCompleted();
-    void this.router.navigate(['/login']);
+    this.loading.set(true);
+
+    try {
+      this.forgotPassword.newPassword.set(this.resetForm.newPassword().value());
+      this.forgotPassword.markCompleted();
+      await this.router.navigate(['/login']);
+    } finally {
+      this.loading.set(false);
+    }
   }
 }
