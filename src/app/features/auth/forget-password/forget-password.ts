@@ -17,7 +17,16 @@ import {
 } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { ForgotPasswordService } from '../../../core/services/forgot-password/forgot-password';
+import { ToastService } from '../../../core/services/toast/toast';
+import { getApiErrorMessage } from '../../../core/utils/api-error';
 import { AuthShell } from '../auth-shell/auth-shell';
+import { lastValueFrom } from 'rxjs';
+import type { Field } from '@angular/forms/signals';
+import {
+  ForgotPasswordPayload,
+  ResetPasswordPayload,
+  VerifyResetCodePayload,
+} from '../../../core/models/auth.model';
 
 interface EmailStepModel {
   email: string;
@@ -131,7 +140,8 @@ const resetPasswordSchema = schema<ResetPasswordModel>((path) => {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ForgetPassword {
-  private readonly forgotPassword = inject(ForgotPasswordService);
+  private readonly forgotPasswordService = inject(ForgotPasswordService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   constructor() {
@@ -140,10 +150,11 @@ export class ForgetPassword {
     });
   }
 
-  readonly step = this.forgotPassword.step;
+  readonly step = this.forgotPasswordService.step;
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
   readonly loading = signal(false);
+  readonly resending = signal(false);
 
   private readonly emailModel = signal<EmailStepModel>({ email: '' });
   private readonly verifyModel = signal<VerifyStepModel>({ code: '' });
@@ -154,63 +165,107 @@ export class ForgetPassword {
 
   readonly emailForm = form(this.emailModel, emailStepSchema, {
     submission: {
-      action: async () => this.submitEmail(),
+      action: async (field) => this.submitEmail(field),
     },
   });
 
   readonly verifyForm = form(this.verifyModel, verifyStepSchema, {
     submission: {
-      action: async () => this.submitCode(),
+      action: async (field) => this.submitCode(field),
     },
   });
 
   readonly resetForm = form(this.resetModel, resetPasswordSchema, {
     submission: {
-      action: async () => this.submitPassword(),
+      action: async (field) => this.submitPassword(field),
     },
   });
 
-  private async submitEmail(): Promise<void> {
-    if (this.emailForm.email().invalid()) {
+  private async submitEmail(field: Field<EmailStepModel>): Promise<void> {
+    if (field().invalid()) {
       return;
     }
 
     this.loading.set(true);
+    const payload: ForgotPasswordPayload = {
+      email: field().value().email,
+    };
 
     try {
-      this.forgotPassword.setEmail(this.emailForm.email().value());
+      const response = await lastValueFrom(this.forgotPasswordService.forgotPassword(payload));
+      this.forgotPasswordService.setEmail(this.emailForm.email().value());
+      this.toast.success(response.message || 'A code has been sent to this email.');
+    } catch (error: unknown) {
+      const message = getApiErrorMessage(error, 'Unable to send reset code. Please try again.');
+
+      this.toast.error(message);
     } finally {
       this.loading.set(false);
     }
   }
 
-  private async submitCode(): Promise<void> {
-    if (this.verifyForm.code().invalid()) {
+  private async submitCode(field: Field<VerifyStepModel>): Promise<void> {
+    if (field().invalid()) {
       return;
     }
 
     this.loading.set(true);
+    const { code } = field().value();
+    const payload: VerifyResetCodePayload = {
+      email: this.forgotPasswordService.email(),
+      code,
+    };
 
     try {
-      this.forgotPassword.setVerifiedCode(
-        this.verifyForm.code().value(),
-        this.forgotPassword.resetToken(),
-      );
+      const response = await lastValueFrom(this.forgotPasswordService.verifyResetCode(payload));
+      this.forgotPasswordService.setVerifiedCode(code, response.data.resetToken);
+    } catch (error: unknown) {
+      this.toast.error(getApiErrorMessage(error, 'Unable to verify the code. Please try again.'));
     } finally {
       this.loading.set(false);
     }
   }
 
-  private async submitPassword(): Promise<void> {
+  async resendCode(): Promise<void> {
+    const email = this.forgotPasswordService.email();
+
+    if (!email || this.resending()) {
+      return;
+    }
+
+    this.resending.set(true);
+
+    try {
+      const response = await lastValueFrom(this.forgotPasswordService.forgotPassword({ email }));
+
+      this.toast.success(response.message || 'A new code has been sent to your email.');
+    } catch (error: unknown) {
+      this.toast.error(getApiErrorMessage(error, 'Unable to resend the code. Please try again.'));
+    } finally {
+      this.resending.set(false);
+    }
+  }
+
+  private async submitPassword(field: Field<ResetPasswordModel>): Promise<void> {
     if (this.resetForm().invalid()) {
       return;
     }
 
     this.loading.set(true);
+    const { newPassword } = field().value();
+    const payload: ResetPasswordPayload = {
+      email: this.forgotPasswordService.email(),
+      resetToken: this.forgotPasswordService.resetToken(),
+      newPassword: newPassword,
+    };
 
     try {
-      this.forgotPassword.newPassword.set(this.resetForm.newPassword().value());
-      this.forgotPassword.markCompleted();
+      const response = await lastValueFrom(this.forgotPasswordService.resetPassword(payload));
+      this.forgotPasswordService.newPassword.set(this.resetForm.newPassword().value());
+      this.forgotPasswordService.markCompleted();
+      this.toast.success(
+        response.message || 'Password reset successful. Try logging in with your new password.',
+      );
       await this.router.navigate(['/login']);
     } finally {
       this.loading.set(false);
