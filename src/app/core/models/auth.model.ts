@@ -40,3 +40,33 @@ export interface LoginResponse {
   message: string;
   user?: User;
 }
+
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+}
+
+export interface VerifyResetCodePayload {
+  email: string;
+  code: string;
+}
+
+export interface VerifyResetCodeResponse {
+  message: string;
+  data: {
+    resetToken: string;
+  };
+}
+
+export interface ResetPasswordPayload {
+  resetToken: string;
+  newPassword: string;
+  email: string;
+}
+
+export interface ResetPasswordResponse {
+  message: string;
+}
