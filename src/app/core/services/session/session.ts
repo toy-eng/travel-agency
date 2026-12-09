@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from '../../../tokens/api-base-url.token';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import {
   CreateAccountPayload,
   CreateAccountResponse,
@@ -32,9 +32,7 @@ export class SessionService {
 
   readonly user = computed(() => this.currentUserQuery.data() ?? null);
   readonly isUnauthorized = computed(() => {
-    const error = this.currentUserQuery.error();
-
-    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
+    return this.isUnauthorizedResponse(this.currentUserQuery.error());
   });
   readonly isAuthenticated = computed(() => this.user() !== null && !this.isUnauthorized());
   readonly isCheckingSession = computed(
@@ -53,8 +51,25 @@ export class SessionService {
     ]);
   }
 
-  onLogout(): void {
+  async onLogout(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post<void>(`${this.apiUrl}/auth/logout`, null));
+    } catch (error: unknown) {
+      if (!this.isUnauthorizedResponse(error)) {
+        throw error;
+      }
+    }
+
+    await Promise.all([
+      this.queryClient.cancelQueries({ queryKey: ['current-user'] }),
+      this.queryClient.cancelQueries({ queryKey: ['bookings'] }),
+    ]);
+
     this.queryClient.setQueryData<User | null>(['current-user'], null);
     this.queryClient.removeQueries({ queryKey: ['bookings'] });
+  }
+
+  private isUnauthorizedResponse(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
   }
 }
