@@ -62,6 +62,7 @@
 
     <div class="mt-6 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-8">
       <app-settings-nav
+        class="lg:sticky lg:top-24 lg:self-start"
         [sections]="sections"
         [activeId]="activeSection()"
         (select)="goToSection($event)"
@@ -105,8 +106,8 @@
                   [value]="selects()[setting.id]"
                   (change)="setSelect(setting.id, $any($event.target).value)"
                 >
-                  @for (option of setting.options; track option) {
-                    <option [value]="option">{{ option }}</option>
+                  @for (option of setting.options; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
                   }
                 </select>
                 <svg

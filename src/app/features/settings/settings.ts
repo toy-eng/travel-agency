@@ -5,11 +5,13 @@ import {
   OnDestroy,
   PLATFORM_ID,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
+import { UserService } from '../../core/services/user/user';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal';
 import {
   SegmentedControlComponent,
@@ -27,10 +29,15 @@ interface ToggleSetting {
 }
 
 interface SelectSetting {
-  id: string;
+  id: 'currency' | 'language' | 'seatPreference';
   label: string;
   hint: string;
-  options: string[];
+  options: SelectOption[];
+}
+
+interface SelectOption {
+  value: string;
+  label: string;
 }
 
 interface ActionSetting {
@@ -55,124 +62,27 @@ interface ActionSetting {
     ScrollRevealDirective,
   ],
   templateUrl: './settings.html',
-  styles: `
-    .action {
-      display: inline-flex;
-      height: 2.4rem;
-      flex-shrink: 0;
-      cursor: pointer;
-      align-items: center;
-      gap: 0.5rem;
-      border-radius: 0.75rem;
-      border: 1px solid #dfe7e2;
-      background-color: #ffffff;
-      padding: 0 0.9rem;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #112211;
-      transition:
-        transform 0.2s ease,
-        background-color 0.3s ease,
-        border-color 0.3s ease,
-        color 0.3s ease,
-        box-shadow 0.3s ease;
-    }
-
-    .action:hover {
-      border-color: #8dd3bb;
-      background-color: #eff7f3;
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(17, 34, 17, 0.08);
-    }
-
-    .action:active {
-      transform: scale(0.97);
-    }
-
-    .action--danger {
-      border-color: #f3c7c2;
-      color: #a44d43;
-    }
-
-    .action--danger:hover {
-      background-color: #fdeceb;
-    }
-
-    .action:focus-visible {
-      outline: 2px solid #8dd3bb;
-      outline-offset: 2px;
-    }
-
-    .contact {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      border-radius: 1rem;
-      border: 1px solid #edf1ee;
-      background-color: #fbfdfc;
-      padding: 0.9rem 1rem;
-      transition:
-        transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
-        border-color 0.3s ease,
-        background-color 0.3s ease,
-        box-shadow 0.3s ease;
-    }
-
-    .contact:hover {
-      border-color: #8dd3bb;
-      background-color: #eff7f3;
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(17, 34, 17, 0.08);
-    }
-
-    .contact__icon {
-      display: grid;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      flex-shrink: 0;
-      border-radius: 0.75rem;
-      background-color: #eff7f3;
-      color: #2f6d57;
-    }
-
-    .contact__label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #112211;
-    }
-
-    .contact__value {
-      display: block;
-      font-size: 0.76rem;
-      color: #6d7972;
-    }
-
-    details[open] .faq-answer {
-      animation: faq-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    @keyframes faq-in {
-      from {
-        opacity: 0;
-        transform: translateY(-6px);
-      }
-
-      to {
-        opacity: 1;
-        transform: none;
-      }
-    }
-  `,
+  styleUrl: './settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly userService = inject(UserService);
   private flashTimer: ReturnType<typeof setTimeout> | null = null;
-  private sectionObserver: IntersectionObserver | null = null;
-  private readonly visibleSections = new Set<string>();
+  private animationFrameId: number | null = null;
+
+  private readonly handleViewportChange = (): void => {
+    const view = this.document.defaultView;
+    if (!view || this.animationFrameId !== null) {
+      return;
+    }
+
+    this.animationFrameId = view.requestAnimationFrame(() => {
+      this.animationFrameId = null;
+      this.updateActiveSection();
+    });
+  };
 
   readonly sections: SettingsSection[] = [
     { id: 'notifications', label: 'Notifications', icon: 'bell' },
@@ -206,7 +116,7 @@ export class Settings implements OnDestroy {
 
   readonly preferenceToggles: ToggleSetting[] = [
     {
-      id: 'taxesUpfront',
+      id: 'showTaxesUpfront',
       label: 'Show taxes & fees upfront',
       hint: 'Include them in the price on every result card.',
     },
@@ -222,35 +132,50 @@ export class Settings implements OnDestroy {
       id: 'currency',
       label: 'Preferred currency',
       hint: 'Used for every price on the site.',
-      options: ['USD ($)', 'EUR (€)', 'GBP (£)', 'NGN (₦)'],
+      options: [
+        { value: 'USD', label: 'USD ($)' },
+        { value: 'EUR', label: 'EUR (€)' },
+        { value: 'GBP', label: 'GBP (£)' },
+        { value: 'NGN', label: 'NGN (₦)' },
+      ],
     },
     {
       id: 'language',
       label: 'Language',
       hint: 'Applies to the interface and emails.',
-      options: ['English (UK)', 'English (US)', 'Français', 'Español'],
+      options: [
+        { value: 'en-GB', label: 'English (UK)' },
+        { value: 'en-US', label: 'English (US)' },
+        { value: 'fr-FR', label: 'Français' },
+        { value: 'es-ES', label: 'Español' },
+      ],
     },
     {
-      id: 'seat',
+      id: 'seatPreference',
       label: 'Seat preference',
       hint: 'We will try to preselect this seat for you.',
-      options: ['No preference', 'Aisle', 'Window', 'Extra legroom'],
+      options: [
+        { value: 'no-preference', label: 'No preference' },
+        { value: 'aisle', label: 'Aisle' },
+        { value: 'window', label: 'Window' },
+        { value: 'extra-legroom', label: 'Extra legroom' },
+      ],
     },
   ];
 
   readonly privacyToggles: ToggleSetting[] = [
     {
-      id: 'twoFactor',
+      id: 'twoFactorEnabled',
       label: 'Two-factor authentication',
       hint: 'Ask for a code from your phone whenever you sign in.',
     },
     {
-      id: 'searchHistory',
+      id: 'saveSearchHistory',
       label: 'Save search history',
       hint: 'Keep recent searches so booking takes fewer taps.',
     },
     {
-      id: 'personalised',
+      id: 'personalisedRecommendations',
       label: 'Personalised recommendations',
       hint: 'Use past trips to tailor destinations and stays.',
     },
@@ -302,27 +227,43 @@ export class Settings implements OnDestroy {
     },
   ];
 
-  /** Live state for every switch on the page. */
-  readonly toggles = signal<Record<string, boolean>>({
-    bookingUpdates: true,
-    priceAlerts: true,
-    deals: false,
-    productNews: true,
-    taxesUpfront: false,
-    autoCheckIn: true,
-    twoFactor: false,
-    searchHistory: true,
-    personalised: true,
-    reduceMotion: false,
+  private readonly toggleOverrides = signal<Record<string, boolean>>({});
+  private readonly selectOverrides = signal<Record<string, string>>({});
+  private readonly densityOverride = signal<string | null>(null);
+
+  /** Live state for every switch on the page, seeded from backend preferences. */
+  readonly toggles = computed<Record<string, boolean>>(() => {
+    const preferences = this.userService.userPreference();
+
+    return {
+      bookingUpdates: preferences?.notifications.bookingUpdates ?? false,
+      priceAlerts: preferences?.notifications.priceAlerts ?? false,
+      deals: preferences?.notifications.deals ?? false,
+      productNews: preferences?.notifications.productNews ?? false,
+      showTaxesUpfront: preferences?.travel.showTaxesUpfront ?? false,
+      autoCheckIn: preferences?.travel.autoCheckIn ?? false,
+      twoFactorEnabled: preferences?.privacy.twoFactorEnabled ?? false,
+      saveSearchHistory: preferences?.privacy.saveSearchHistory ?? false,
+      personalisedRecommendations: preferences?.privacy.personalisedRecommendations ?? false,
+      reduceMotion: false,
+      ...this.toggleOverrides(),
+    };
   });
 
-  readonly selects = signal<Record<string, string>>({
-    currency: 'USD ($)',
-    language: 'English (UK)',
-    seat: 'No preference',
+  readonly selects = computed<Record<string, string>>(() => {
+    const preferences = this.userService.userPreference();
+
+    return {
+      currency: preferences?.travel.currency ?? '',
+      language: preferences?.travel.language ?? '',
+      seatPreference: preferences?.travel.seatPreference ?? '',
+      ...this.selectOverrides(),
+    };
   });
 
-  readonly density = signal('comfortable');
+  readonly density = computed(
+    () => this.densityOverride() ?? this.userService.userPreference()?.appearance.density ?? '',
+  );
   readonly densityOptions: SegmentedOption[] = [
     { value: 'comfortable', label: 'Comfortable' },
     { value: 'compact', label: 'Compact' },
@@ -333,7 +274,12 @@ export class Settings implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.sectionObserver?.disconnect();
+    const view = this.document.defaultView;
+    view?.removeEventListener('scroll', this.handleViewportChange);
+    view?.removeEventListener('resize', this.handleViewportChange);
+    if (view && this.animationFrameId !== null) {
+      view.cancelAnimationFrame(this.animationFrameId);
+    }
     if (this.flashTimer) {
       clearTimeout(this.flashTimer);
     }
@@ -345,7 +291,7 @@ export class Settings implements OnDestroy {
   }
 
   setToggle(id: string, value: boolean): void {
-    this.toggles.update((state) => ({ ...state, [id]: value }));
+    this.toggleOverrides.update((state) => ({ ...state, [id]: value }));
 
     if (id === 'reduceMotion') {
       // Real effect: the class mirrors the prefers-reduced-motion rules for everyone.
@@ -358,12 +304,12 @@ export class Settings implements OnDestroy {
   }
 
   setSelect(id: string, value: string): void {
-    this.selects.update((state) => ({ ...state, [id]: value }));
+    this.selectOverrides.update((state) => ({ ...state, [id]: value }));
     this.flash('Saved');
   }
 
   setDensity(value: string): void {
-    this.density.set(value);
+    this.densityOverride.set(value);
     this.flash('Saved');
   }
 
@@ -389,36 +335,56 @@ export class Settings implements OnDestroy {
     this.flashTimer = setTimeout(() => this.feedback.set(null), 2200);
   }
 
-  /** Highlights the nav item of whichever section is closest to the top of the viewport. */
+  /** Highlights the nav item for whichever section has reached the top of the viewport. */
   private observeSections(): void {
-    if (typeof IntersectionObserver === 'undefined') {
+    const view = this.document.defaultView;
+    if (!view || !isPlatformBrowser(this.platformId)) {
       return;
     }
 
-    this.sectionObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            this.visibleSections.add(entry.target.id);
-          } else {
-            this.visibleSections.delete(entry.target.id);
-          }
-        }
+    view.addEventListener('scroll', this.handleViewportChange, { passive: true });
+    view.addEventListener('resize', this.handleViewportChange, { passive: true });
+    this.updateActiveSection();
+  }
 
-        // Sections are declared in document order, so the first visible one is the topmost.
-        const active = this.sections.find((section) => this.visibleSections.has(section.id));
-        if (active) {
-          this.activeSection.set(active.id);
-        }
-      },
-      { rootMargin: '-96px 0px -55% 0px', threshold: 0 },
-    );
-
-    for (const section of this.sections) {
-      const element = this.document.getElementById(section.id);
-      if (element) {
-        this.sectionObserver.observe(element);
-      }
+  private updateActiveSection(): void {
+    const view = this.document.defaultView;
+    if (!view) {
+      return;
     }
+
+    // Resolve the elements live rather than caching them: Angular can replace a component's
+    // rendered DOM (for example during HMR), which leaves cached references detached.
+    const sectionElements = this.sections.flatMap((section) => {
+      const element = this.document.getElementById(section.id);
+      return element ? [{ id: section.id, element }] : [];
+    });
+
+    if (!sectionElements.length) {
+      return;
+    }
+
+    const activationOffset = 120;
+    const scrollTop = view.scrollY;
+    const viewportHeight = view.innerHeight;
+    const documentHeight = this.document.documentElement.scrollHeight;
+
+    let activeId = sectionElements[0].id;
+    for (const { id, element } of sectionElements) {
+      if (element.getBoundingClientRect().top > activationOffset) {
+        break;
+      }
+      activeId = id;
+    }
+
+    const lastSection = sectionElements[sectionElements.length - 1];
+    const lastSectionTop = lastSection.element.getBoundingClientRect().top;
+    const scrolledToBottom = scrollTop > 0 && scrollTop + viewportHeight >= documentHeight - 2;
+
+    if (scrolledToBottom && lastSectionTop <= viewportHeight / 2) {
+      activeId = lastSection.id;
+    }
+
+    this.activeSection.set(activeId);
   }
 }

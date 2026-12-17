@@ -1,0 +1,108 @@
+.action {
+  display: inline-flex;
+  height: 2.4rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid #dfe7e2;
+  background-color: #ffffff;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #112211;
+  transition:
+    transform 0.2s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.action:hover {
+  border-color: #8dd3bb;
+  background-color: #eff7f3;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(17, 34, 17, 0.08);
+}
+
+.action:active {
+  transform: scale(0.97);
+}
+
+.action--danger {
+  border-color: #f3c7c2;
+  color: #a44d43;
+}
+
+.action--danger:hover {
+  background-color: #fdeceb;
+}
+
+.action:focus-visible {
+  outline: 2px solid #8dd3bb;
+  outline-offset: 2px;
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 1rem;
+  border: 1px solid #edf1ee;
+  background-color: #fbfdfc;
+  padding: 0.9rem 1rem;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.contact:hover {
+  border-color: #8dd3bb;
+  background-color: #eff7f3;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(17, 34, 17, 0.08);
+}
+
+.contact__icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background-color: #eff7f3;
+  color: #2f6d57;
+}
+
+.contact__label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #112211;
+}
+
+.contact__value {
+  display: block;
+  font-size: 0.76rem;
+  color: #6d7972;
+}
+
+details[open] .faq-answer {
+  animation: faq-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes faq-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
