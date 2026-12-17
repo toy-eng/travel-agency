@@ -12,7 +12,6 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  pendingEmail: boolean;
   phone: string;
   avatarUrl: string;
   dateOfBirth: string;

@@ -359,7 +359,6 @@ Used by the header, account page, and booking forms.
     "firstName": "John",
     "lastName": "Doe",
     "email": "john.doe@gmail.com",
-    "pendingEmail": null,
     "phone": "+10000000000",
     "avatarUrl": "https://cdn.golobe.com/avatars/john.jpg",
     "dateOfBirth": "1992-01-01",
@@ -382,7 +381,7 @@ Used by the header, account page, and booking forms.
 
 Auth: yes
 
-Send only the fields being changed. Changing `email` sets `pendingEmail` and starts verification; the active `email` remains unchanged until verification succeeds.
+Send only the fields being changed. Changing `email` starts verification; the active `email` remains unchanged until verification succeeds.
 
 ```json
 {
@@ -1820,7 +1819,6 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  pendingEmail: string | null;
   phone: string | null;
   avatarUrl: string | null;
   dateOfBirth: ISODate | null;
