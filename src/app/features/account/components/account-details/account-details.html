@@ -46,7 +46,7 @@
   }
 
   <div class="mt-5 grid gap-3 md:grid-cols-2">
-    @for (field of fields(); track field.label) {
+    @for (field of fields(); track field.key) {
       <div
         class="flex min-h-[132px] flex-col justify-between gap-4 rounded-2xl border border-[#e5ece8] bg-[#fbfdfc] p-4 transition hover:border-[#cfe3da] hover:bg-white hover:shadow-[0_8px_22px_rgba(17,34,17,0.05)] sm:p-5"
       >
@@ -54,45 +54,201 @@
           <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#7b8780]">{{
             field.label
           }}</span>
-          <p class="mt-2 break-words text-sm font-semibold leading-relaxed text-[#112211]">
-            {{ field.value }}
-          </p>
+
+          @if (editingKey() === field.key) {
+            <div class="mt-3">
+              @switch (field.key) {
+                @case ('name') {
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="account-field">
+                      <span class="account-field-label">First name</span>
+                      <input
+                        class="account-input"
+                        [value]="firstName()"
+                        (input)="firstName.set($any($event.target).value)"
+                        autocomplete="given-name"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">Last name</span>
+                      <input
+                        class="account-input"
+                        [value]="lastName()"
+                        (input)="lastName.set($any($event.target).value)"
+                        autocomplete="family-name"
+                      />
+                    </label>
+                  </div>
+                }
+
+                @case ('password') {
+                  <div class="grid gap-2">
+                    <label class="account-field">
+                      <span class="account-field-label">Current password</span>
+                      <input
+                        class="account-input"
+                        type="password"
+                        [value]="currentPassword()"
+                        (input)="currentPassword.set($any($event.target).value)"
+                        autocomplete="current-password"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">New password</span>
+                      <input
+                        class="account-input"
+                        type="password"
+                        [value]="newPassword()"
+                        (input)="newPassword.set($any($event.target).value)"
+                        autocomplete="new-password"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">Confirm new password</span>
+                      <input
+                        class="account-input"
+                        type="password"
+                        [value]="newPasswordConfirmation()"
+                        (input)="newPasswordConfirmation.set($any($event.target).value)"
+                        autocomplete="new-password"
+                      />
+                    </label>
+                  </div>
+                }
+
+                @case ('address') {
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="account-field sm:col-span-2">
+                      <span class="account-field-label">Street address</span>
+                      <input
+                        class="account-input"
+                        [value]="street()"
+                        (input)="street.set($any($event.target).value)"
+                        autocomplete="address-line1"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">Neighbourhood</span>
+                      <input
+                        class="account-input"
+                        [value]="neighbourhood()"
+                        (input)="neighbourhood.set($any($event.target).value)"
+                        autocomplete="address-line2"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">City</span>
+                      <input
+                        class="account-input"
+                        [value]="city()"
+                        (input)="city.set($any($event.target).value)"
+                        autocomplete="address-level2"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">State</span>
+                      <input
+                        class="account-input"
+                        [value]="state()"
+                        (input)="state.set($any($event.target).value)"
+                        autocomplete="address-level1"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">Postal code</span>
+                      <input
+                        class="account-input"
+                        [value]="postalCode()"
+                        (input)="postalCode.set($any($event.target).value)"
+                        autocomplete="postal-code"
+                      />
+                    </label>
+                    <label class="account-field">
+                      <span class="account-field-label">Country code</span>
+                      <input
+                        class="account-input"
+                        [value]="countryCode()"
+                        (input)="countryCode.set($any($event.target).value)"
+                        autocomplete="country"
+                      />
+                    </label>
+                  </div>
+                }
+
+                @case ('dateOfBirth') {
+                  <label class="account-field">
+                    <span class="account-field-label">Date of birth</span>
+                    <input
+                      class="account-input"
+                      type="date"
+                      [value]="dateOfBirth()"
+                      (input)="dateOfBirth.set($any($event.target).value)"
+                      autocomplete="bday"
+                    />
+                  </label>
+                }
+              }
+            </div>
+          } @else {
+            <p class="mt-2 break-words text-sm font-semibold leading-relaxed text-[#112211]">
+              {{ field.value }}
+            </p>
+          }
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          @if (field.secondaryAction) {
+          @if (editingKey() === field.key) {
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-[#eff7f3] px-3 py-2 text-[11px] font-bold text-[#2f6d57] transition hover:bg-[#e3f2eb] active:scale-[0.98]"
-              (click)="changeField.emit(field)"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-[#112211] px-3 py-2 text-[11px] font-bold text-white transition hover:bg-[#2f6d57] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
+              [disabled]="saving()"
+              (click)="saveField(field)"
+            >
+              {{ saving() ? 'Saving...' : 'Save changes' }}
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-[#dce7e1] bg-white px-3 py-2 text-[11px] font-bold text-[#52635c] transition hover:border-[#8DD3BB] hover:text-[#112211] active:scale-[0.98] disabled:opacity-60"
+              [disabled]="saving()"
+              (click)="cancelEditing()"
+            >
+              Cancel
+            </button>
+          } @else if (field.editable) {
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-[#dce7e1] bg-white px-3 py-2 text-[11px] font-bold text-[#52635c] transition hover:border-[#8DD3BB] hover:text-[#112211] active:scale-[0.98]"
+              [attr.aria-label]="'Change ' + field.label.toLowerCase()"
+              (click)="startEditing(field)"
+            >
+              <svg class="size-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"
+                />
+              </svg>
+              Change
+            </button>
+          } @else {
+            <span
+              class="inline-flex items-center gap-1.5 rounded-lg bg-[#f3f6f4] px-3 py-2 text-[11px] font-bold text-[#7b8780]"
             >
               <svg
                 class="size-3"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2.5"
+                stroke-width="2"
                 aria-hidden="true"
               >
-                <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M7 10V7a5 5 0 0 1 10 0v3m-9 0h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"
+                />
               </svg>
-              {{ field.secondaryAction }}
-            </button>
+              Locked
+            </span>
           }
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-[#dce7e1] bg-white px-3 py-2 text-[11px] font-bold text-[#52635c] transition hover:border-[#8DD3BB] hover:text-[#112211] active:scale-[0.98]"
-            [attr.aria-label]="'Change ' + field.label.toLowerCase()"
-            (click)="changeField.emit(field)"
-          >
-            <svg class="size-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path
-                d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"
-              />
-            </svg>
-            Change
-          </button>
         </div>
       </div>
     }

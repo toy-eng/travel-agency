@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from '../../../tokens/api-base-url.token';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import {
   CreateAccountPayload,
   CreateAccountResponse,
@@ -9,7 +9,7 @@ import {
   LoginResponse,
 } from '../../models/auth.model';
 import { QueryClient } from '@tanstack/angular-query';
-import { User } from '../../models/user';
+import { ChangePasswordPayload, UpdateProfilePayload, User } from '../../models/user';
 import { injectCurrentUserQuery } from '../../../queries/injectQueries/InjectCurrentUserQuery';
 
 @Injectable({
@@ -26,6 +26,17 @@ export class SessionService {
 
   login(payload: LoginPayload): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/auth/login`, payload);
+  }
+
+  updateProfile(payload: UpdateProfilePayload): Observable<User> {
+    return this.http.patch<User | { data: User }>(`${this.apiUrl}/user/me`, payload).pipe(
+      map((response) => ('data' in response ? response.data : response)),
+      tap((user) => this.queryClient.setQueryData<User | null>(['current-user'], user)),
+    );
+  }
+
+  changePassword(payload: ChangePasswordPayload): Observable<void> {
+    return this.http.patch<void>(`${this.apiUrl}/user/me/password`, payload);
   }
 
   readonly currentUserQuery = injectCurrentUserQuery();

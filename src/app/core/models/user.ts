@@ -19,3 +19,16 @@ export interface User {
   emailVerified: boolean;
   createdAt: string;
 }
+
+export interface UpdateProfilePayload {
+  firstName?: string;
+  lastName?: string;
+  dateOfBirth?: string;
+  address?: UserAddress;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+  newPasswordConfirmation: string;
+}
