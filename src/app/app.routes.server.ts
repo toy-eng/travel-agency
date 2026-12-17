@@ -10,6 +10,22 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'my-trips',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'my-trips/draft',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'favourites',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'settings',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: '**',
     renderMode: RenderMode.Prerender,
   },

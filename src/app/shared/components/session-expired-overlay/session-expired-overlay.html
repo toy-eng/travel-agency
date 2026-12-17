@@ -1,0 +1,72 @@
+@if (visible()) {
+  <div
+    class="fixed inset-0 z-[200] flex items-center justify-center bg-[#112211]/35 px-4 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="session-expired-title"
+    aria-describedby="session-expired-description"
+  >
+    <div
+      class="w-full max-w-md rounded-[28px] border border-white/70 bg-white p-6 shadow-[0_24px_80px_rgba(17,34,17,0.28)] sm:p-8"
+    >
+      <div class="mx-auto grid size-14 place-items-center rounded-2xl bg-[#eff7f3] text-[#2f6d57]">
+        <svg
+          class="size-7"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+        </svg>
+      </div>
+
+      <span
+        class="mt-5 block text-center text-[10px] font-bold uppercase tracking-[0.18em] text-[#4f8b75]"
+      >
+        Session expired
+      </span>
+      <h2
+        id="session-expired-title"
+        class="mt-2 text-center font-display text-2xl font-semibold tracking-[-0.035em] text-[#112211] sm:text-3xl"
+      >
+        Your session has expired
+      </h2>
+      <p
+        id="session-expired-description"
+        class="mt-3 text-center text-sm leading-relaxed text-[#6d7972]"
+      >
+        For your security, you have been signed out. Log in or sign up to access your trips,
+        bookings, and saved favourites — or continue browsing from the home page.
+      </p>
+
+      <div class="mt-6 grid gap-2.5">
+        <button
+          type="button"
+          class="h-12 w-full cursor-pointer rounded-xl bg-[#8DD3BB] text-sm font-bold text-[#112211] shadow-[0_10px_24px_rgba(141,211,187,0.28)] transition hover:bg-[#74C0A3] active:scale-[0.99]"
+          autofocus
+          (click)="goTo('/login')"
+        >
+          Log in
+        </button>
+        <button
+          type="button"
+          class="h-12 w-full cursor-pointer rounded-xl border border-[#dfe7e2] bg-white text-sm font-bold text-[#112211] transition hover:border-[#8DD3BB] hover:bg-[#eff7f3] active:scale-[0.99]"
+          (click)="goTo('/create-account')"
+        >
+          Sign up
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="mt-4 block w-full cursor-pointer text-center text-sm font-bold text-[#2f6d57] hover:underline"
+        (click)="goTo('/')"
+      >
+        Back to home
+      </button>
+    </div>
+  </div>
+}

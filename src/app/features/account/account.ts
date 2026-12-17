@@ -3,12 +3,10 @@ import {
   Component,
   OnDestroy,
   computed,
-  effect,
   inject,
   signal,
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
 
 import { NewCardFormComponent } from '../../shared/components/new-card-form/new-card-form';
 import { SessionService } from '../../core/services/session/session';
@@ -36,7 +34,6 @@ export type AccountTab = 'account' | 'tickets' | 'payment-methods';
 export class Account implements OnDestroy {
   private readonly dialog = inject(MatDialog);
   private readonly sessionService = inject(SessionService);
-  private readonly router = inject(Router);
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly activeTab = signal<AccountTab>('account');
@@ -59,21 +56,6 @@ export class Account implements OnDestroy {
     () => this.sessionService.user()?.avatarUrl || 'https://i.pravatar.cc/160?img=12',
   );
   readonly createdAt = computed(() => this.sessionService.user()?.createdAt ?? '');
-
-  constructor() {
-    effect(() => {
-      const user = this.sessionService.user();
-      if (user) {
-        console.log('Account route user:', user);
-      }
-    });
-
-    effect(() => {
-      if (this.sessionService.isUnauthorized()) {
-        void this.router.navigate(['/']);
-      }
-    });
-  }
 
   setTab(tab: string): void {
     this.activeTab.set(tab as AccountTab);

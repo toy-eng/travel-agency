@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, effect, inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from '../../../tokens/api-base-url.token';
 import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import {
@@ -11,6 +11,7 @@ import {
 import { QueryClient } from '@tanstack/angular-query';
 import { ChangePasswordPayload, UpdateProfilePayload, User } from '../../models/user';
 import { injectCurrentUserQuery } from '../../../queries/injectQueries/InjectCurrentUserQuery';
+import { SessionExpiryService } from '../session-expiry/session-expiry';
 
 @Injectable({
   providedIn: 'root',
@@ -19,6 +20,7 @@ export class SessionService {
   private http = inject(HttpClient);
   private apiUrl = inject(API_BASE_URL);
   private queryClient = inject(QueryClient);
+  private sessionExpiry = inject(SessionExpiryService);
 
   createAccount(payload: CreateAccountPayload): Observable<CreateAccountResponse> {
     return this.http.post<CreateAccountResponse>(`${this.apiUrl}/auth/create-account`, payload);
@@ -52,6 +54,16 @@ export class SessionService {
       (this.currentUserQuery.isFetching() && !this.currentUserQuery.data()),
   );
 
+  constructor() {
+    effect(() => {
+      if (this.isUnauthorized()) {
+        this.sessionExpiry.notifyUnauthorized();
+      } else if (this.isAuthenticated()) {
+        this.sessionExpiry.markAuthenticated();
+      }
+    });
+  }
+
   async onLoginSuccess(user: User | null): Promise<void> {
     if (user) {
       this.queryClient.setQueryData<User | null>(['current-user'], user);
@@ -78,6 +90,7 @@ export class SessionService {
 
     this.queryClient.setQueryData<User | null>(['current-user'], null);
     this.queryClient.removeQueries({ queryKey: ['bookings'] });
+    this.sessionExpiry.dismiss();
   }
 
   private isUnauthorizedResponse(error: unknown): boolean {

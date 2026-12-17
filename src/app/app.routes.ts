@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { accountGuard } from './core/guards/account.guard';
+import { authGuard } from './core/guards/auth.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -45,6 +45,7 @@ export const routes: Routes = [
         path: 'my-trips',
         title: 'My Trips',
         data: { breadcrumb: 'My Trips' },
+        canActivate: [authGuard],
         loadChildren: () =>
           import('./features/my-trips/my-trips.routes').then((m) => m.myTripsRoutes),
       },
@@ -65,6 +66,7 @@ export const routes: Routes = [
         path: 'favourites',
         title: 'Favourites',
         data: { breadcrumb: 'Favourites' },
+        canActivate: [authGuard],
         loadChildren: () =>
           import('./features/favourites/favourites.routes').then((m) => m.favouritesRoutes),
       },
@@ -72,13 +74,14 @@ export const routes: Routes = [
         path: 'account',
         title: 'Account',
         data: { breadcrumb: 'Account' },
-        canActivate: [accountGuard],
+        canActivate: [authGuard],
         loadComponent: () => import('./features/account/account').then((m) => m.Account),
       },
       {
         path: 'settings',
         title: 'Settings',
         data: { breadcrumb: 'Settings' },
+        canActivate: [authGuard],
         loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
       },
       {
