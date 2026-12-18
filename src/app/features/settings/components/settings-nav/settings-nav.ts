@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
-export type SettingsIcon = 'bell' | 'compass' | 'sliders' | 'shield' | 'help';
+export type SettingsIcon = 'bell' | 'compass' | 'sliders' | 'shield' | 'devices' | 'help';
 
 export interface SettingsSection {
   id: string;

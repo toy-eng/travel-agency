@@ -207,12 +207,169 @@
           }
         </app-settings-card>
 
+        <!-- Active sessions -->
+        <app-settings-card
+          id="sessions"
+          class="block scroll-mt-24"
+          scrollReveal
+          [scrollRevealDelay]="4"
+          title="Active sessions"
+          hint="Every device currently signed in to your account. Sign out anything you do not recognise."
+        >
+          <div class="py-4">
+            @if (otherSessions().length > 0) {
+              <div class="mb-3 flex justify-end">
+                <button
+                  type="button"
+                  class="action action--danger"
+                  [disabled]="sessionsBusy()"
+                  aria-label="Sign out all other sessions"
+                  (click)="revokeOtherSessions()"
+                >
+                  {{ revokingAllSessions() ? 'Signing out...' : 'Sign out others' }}
+                </button>
+              </div>
+            }
+
+            <div class="overflow-hidden rounded-2xl border border-[#edf1ee] bg-[#fbfdfc]">
+              @if (sessionsLoading()) {
+                <div class="space-y-3 px-4 py-4" role="status" aria-label="Loading active sessions">
+                  @for (placeholder of [1, 2]; track placeholder) {
+                    <div class="flex animate-pulse items-center gap-3">
+                      <span class="size-9 shrink-0 rounded-xl bg-[#e8efeb]"></span>
+                      <div class="min-w-0 flex-1 space-y-2">
+                        <span class="block h-3 w-2/5 rounded-full bg-[#e8efeb]"></span>
+                        <span class="block h-2.5 w-3/5 rounded-full bg-[#edf2ef]"></span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else if (sessionsLoadError(); as error) {
+                <div
+                  class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  role="alert"
+                >
+                  <p class="text-[0.8rem] leading-snug text-[#a44d43]">{{ error }}</p>
+                  <button
+                    type="button"
+                    class="action self-start sm:self-center"
+                    [disabled]="sessionsFetching()"
+                    (click)="retrySessions()"
+                  >
+                    {{ sessionsFetching() ? 'Trying...' : 'Try again' }}
+                  </button>
+                </div>
+              } @else if (sessions().length === 0) {
+                <p class="px-4 py-6 text-center text-[0.8rem] text-[#6d7972]">
+                  No active sessions to show.
+                </p>
+              } @else {
+                <ul class="divide-y divide-[#edf1ee]">
+                  @for (session of sessions(); track session.id) {
+                    <li
+                      class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div class="flex min-w-0 items-start gap-3">
+                        <span
+                          class="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eff7f3] text-[#2f6d57]"
+                          aria-hidden="true"
+                        >
+                          <svg
+                            class="size-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          >
+                            <rect x="4" y="5" width="16" height="11" rx="2"></rect>
+                            <path d="M2 19h20"></path>
+                          </svg>
+                        </span>
+
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <p class="truncate text-[0.86rem] font-bold text-[#112211]">
+                              {{ session.device }}
+                            </p>
+                            @if (session.current) {
+                              <span
+                                class="rounded-full bg-[#e6f5ee] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#2f6d57]"
+                              >
+                                This device
+                              </span>
+                            }
+                          </div>
+                          <p class="mt-0.5 text-[0.76rem] text-[#6d7972]">
+                            {{ session.location || 'Unknown location' }}
+                            <span aria-hidden="true">&middot;</span>
+                            {{ session.ipAddress || 'Unknown IP' }}
+                          </p>
+                          <p class="mt-0.5 text-[0.72rem] text-[#89928d]">
+                            Last active {{ session.lastActiveAt | date: 'MMM d, y, h:mm a' }}
+                          </p>
+                        </div>
+                      </div>
+
+                      @if (!session.current) {
+                        <button
+                          type="button"
+                          class="action action--danger self-start sm:self-center"
+                          [disabled]="sessionsBusy()"
+                          [attr.aria-label]="'Sign out ' + session.device"
+                          (click)="revokeSession(session)"
+                        >
+                          @if (isRevoking(session.id)) {
+                            <svg
+                              class="size-3.5 animate-spin"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <circle
+                                class="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                stroke-width="4"
+                              ></circle>
+                              <path
+                                class="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"
+                              ></path>
+                            </svg>
+                            Signing out...
+                          } @else {
+                            Sign out
+                          }
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+            @if (sessionActionError(); as error) {
+              <p
+                class="mt-3 rounded-xl border border-[#f3c7c2] bg-[#fdf3f2] px-3 py-2.5 text-[0.78rem] leading-snug text-[#a44d43]"
+                role="alert"
+              >
+                {{ error }}
+              </p>
+            }
+          </div>
+        </app-settings-card>
+
         <!-- Support -->
         <app-settings-card
           id="support"
           class="block scroll-mt-24"
           scrollReveal
-          [scrollRevealDelay]="4"
+          [scrollRevealDelay]="5"
           title="Support"
           hint="Real people, 24 hours a day, in 12 languages."
         >

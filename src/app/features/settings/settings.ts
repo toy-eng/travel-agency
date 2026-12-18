@@ -9,9 +9,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { QueryClient } from '@tanstack/angular-query';
 
+import { UserSession } from '../../core/models/user';
 import { UserService } from '../../core/services/user/user';
+import { getApiErrorMessage } from '../../core/utils/api-error';
+import { injectRevokeSessionMutation } from '../../queries/injectQueries/InjectRevokeSessionMutation';
+import { injectSessionsQuery } from '../../queries/injectQueries/InjectSessionsQuery';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal';
 import {
   SegmentedControlComponent,
@@ -54,6 +59,7 @@ interface ActionSetting {
 @Component({
   selector: 'app-settings',
   imports: [
+    DatePipe,
     SettingsNavComponent,
     SettingsCardComponent,
     SettingRowComponent,
@@ -68,7 +74,10 @@ interface ActionSetting {
 export class Settings implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly queryClient = inject(QueryClient);
   private readonly userService = inject(UserService);
+  private readonly sessionsQuery = injectSessionsQuery();
+  private readonly revokeSessionMutation = injectRevokeSessionMutation();
   private flashTimer: ReturnType<typeof setTimeout> | null = null;
   private animationFrameId: number | null = null;
 
@@ -89,6 +98,7 @@ export class Settings implements OnDestroy {
     { id: 'travel', label: 'Travel preferences', icon: 'compass' },
     { id: 'appearance', label: 'Appearance', icon: 'sliders' },
     { id: 'privacy', label: 'Privacy & security', icon: 'shield' },
+    { id: 'sessions', label: 'Active sessions', icon: 'devices' },
     { id: 'support', label: 'Support', icon: 'help' },
   ];
 
@@ -191,15 +201,6 @@ export class Settings implements OnDestroy {
       confirmation: 'Reset link sent',
     },
     {
-      id: 'sessions',
-      label: 'Active sessions',
-      hint: 'Signed in on 3 other devices.',
-      cta: 'Sign out everywhere',
-      icon: 'devices',
-      confirmation: 'Signed out of 3 devices',
-      tone: 'danger',
-    },
-    {
       id: 'export',
       label: 'Your data',
       hint: 'Download everything we store about your trips.',
@@ -230,6 +231,27 @@ export class Settings implements OnDestroy {
   private readonly toggleOverrides = signal<Record<string, boolean>>({});
   private readonly selectOverrides = signal<Record<string, string>>({});
   private readonly densityOverride = signal<string | null>(null);
+  private readonly revokingSessionIds = signal<ReadonlySet<string>>(new Set());
+
+  readonly sessionActionError = signal<string | null>(null);
+  readonly revokingAllSessions = signal(false);
+  readonly sessions = computed(() => this.sessionsQuery.data() ?? []);
+  readonly otherSessions = computed(() => this.sessions().filter((session) => !session.current));
+  readonly sessionsLoading = computed(() => this.sessionsQuery.isPending());
+  readonly sessionsFetching = computed(() => this.sessionsQuery.isFetching());
+  readonly sessionsBusy = computed(
+    () => this.revokingAllSessions() || this.revokingSessionIds().size > 0,
+  );
+  readonly sessionsLoadError = computed(() => {
+    if (!this.sessionsQuery.isError()) {
+      return null;
+    }
+
+    return getApiErrorMessage(
+      this.sessionsQuery.error(),
+      'Unable to load your active sessions. Please try again.',
+    );
+  });
 
   /** Live state for every switch on the page, seeded from backend preferences. */
   readonly toggles = computed<Record<string, boolean>>(() => {
@@ -313,6 +335,83 @@ export class Settings implements OnDestroy {
     this.flash('Saved');
   }
 
+  retrySessions(): void {
+    void this.sessionsQuery.refetch();
+  }
+
+  isRevoking(sessionId: string): boolean {
+    return this.revokingAllSessions() || this.revokingSessionIds().has(sessionId);
+  }
+
+  async revokeSession(session: UserSession): Promise<void> {
+    if (session.current || this.sessionsBusy()) {
+      return;
+    }
+
+    this.sessionActionError.set(null);
+    this.setSessionRevoking(session.id, true);
+
+    try {
+      await this.revokeSessionMutation.mutateAsync(session.id);
+      this.removeSessionsFromCache(new Set([session.id]));
+      void this.queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      this.flash(`Signed out of ${session.device}`);
+    } catch (error: unknown) {
+      this.sessionActionError.set(
+        getApiErrorMessage(error, 'Unable to sign out that session. Please try again.'),
+      );
+    } finally {
+      this.setSessionRevoking(session.id, false);
+    }
+  }
+
+  async revokeOtherSessions(): Promise<void> {
+    const sessions = this.otherSessions();
+    if (!sessions.length || this.sessionsBusy()) {
+      return;
+    }
+
+    this.sessionActionError.set(null);
+    this.revokingAllSessions.set(true);
+
+    try {
+      const results = await Promise.allSettled(
+        sessions.map((session) => this.revokeSessionMutation.mutateAsync(session.id)),
+      );
+      const revokedIds = new Set(
+        sessions
+          .filter((_, index) => results[index].status === 'fulfilled')
+          .map((session) => session.id),
+      );
+      const failures = results.filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
+
+      if (revokedIds.size > 0) {
+        this.removeSessionsFromCache(revokedIds);
+        void this.queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      }
+
+      if (failures.length > 0) {
+        this.sessionActionError.set(
+          getApiErrorMessage(
+            failures[0].reason,
+            'Some sessions could not be signed out. Please try again.',
+          ),
+        );
+        return;
+      }
+
+      this.flash(
+        sessions.length === 1
+          ? 'Signed out of 1 other session'
+          : `Signed out of ${sessions.length} other sessions`,
+      );
+    } finally {
+      this.revokingAllSessions.set(false);
+    }
+  }
+
   runAction(action: ActionSetting): void {
     this.flash(action.confirmation);
   }
@@ -333,6 +432,24 @@ export class Settings implements OnDestroy {
       clearTimeout(this.flashTimer);
     }
     this.flashTimer = setTimeout(() => this.feedback.set(null), 2200);
+  }
+
+  private setSessionRevoking(sessionId: string, revoking: boolean): void {
+    this.revokingSessionIds.update((current) => {
+      const next = new Set(current);
+      if (revoking) {
+        next.add(sessionId);
+      } else {
+        next.delete(sessionId);
+      }
+      return next;
+    });
+  }
+
+  private removeSessionsFromCache(sessionIds: ReadonlySet<string>): void {
+    this.queryClient.setQueryData<UserSession[]>(['sessions'], (current) =>
+      current ? current.filter((session) => !sessionIds.has(session.id)) : current,
+    );
   }
 
   /** Highlights the nav item for whichever section has reached the top of the viewport. */
