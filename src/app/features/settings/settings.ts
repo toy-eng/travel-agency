@@ -15,8 +15,8 @@ import { QueryClient } from '@tanstack/angular-query';
 import { UserSession } from '../../core/models/user';
 import { UserService } from '../../core/services/user/user';
 import { getApiErrorMessage } from '../../core/utils/api-error';
-import { injectRevokeSessionMutation } from '../../queries/injectQueries/InjectRevokeSessionMutation';
 import { injectSessionsQuery } from '../../queries/injectQueries/InjectSessionsQuery';
+import { injectRevokeSessionMutation } from '../../queries/injectMutations/InjectRevokeSessionMutation';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal';
 import {
   SegmentedControlComponent,

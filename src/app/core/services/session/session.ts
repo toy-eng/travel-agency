@@ -41,6 +41,16 @@ export class SessionService {
     return this.http.patch<void>(`${this.apiUrl}/user/me/password`, payload);
   }
 
+  deleteSessionById(sessionId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/user/me/sessions/${encodeURIComponent(sessionId)}`,
+    );
+  }
+
+  clearSessions(): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/user/me/sessions`);
+  }
+
   readonly currentUserQuery = injectCurrentUserQuery();
 
   readonly user = computed(() => this.currentUserQuery.data() ?? null);
